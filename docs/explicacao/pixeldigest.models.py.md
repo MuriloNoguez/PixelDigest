@@ -9,7 +9,7 @@ Define os formatos de dados comuns do programa. Cada conector converte o JSON da
 ```python
 """Formatos de dados que circulam no programa.
 
-Todo conector (Slack, ClickUp, Gmail, Outlook, Teams...) converte o JSON da sua API
+Todo conector (Slack, ClickUp, Gmail...) converte o JSON da sua API
 para estes mesmos formatos. Assim o resto do programa não precisa saber de onde
 cada coisa veio.
 """
@@ -63,7 +63,7 @@ Classe `Item`: qualquer coisa que merece atenção (tarefa, mensagem, e-mail ou 
 
 ```python
     empresa: str
-    fonte: str            # slack, clickup, gmail, google_agenda, outlook, teams, agenda
+    fonte: str            # slack, clickup, gmail, google_agenda
     tipo: str             # tarefa, mensagem, email, evento
     titulo: str
 ```
@@ -209,36 +209,7 @@ Outra propriedade: é trovoada quando o código WMO é 95 ou mais.
 
 Converte o clima em dicionário para o JSON: datas viram texto ISO e a intensidade calculada é incluída, arredondada para 2 casas.
 
-### Linhas 71 a 76
-
-```python
-@dataclass
-class Horario:
-    """Um horário livre sugerido para reunião."""
-    inicio: datetime
-    fim: datetime
-    confianca: float = 100.0
-```
-
-Classe `Horario`: um horário livre sugerido para reunião, com início, fim e a confiança (o Microsoft Graph devolve uma porcentagem de chance de todos poderem).
-
-### Linhas 79 a 87
-
-```python
-@dataclass
-class PedidoReuniao:
-    """Alguém pediu reunião no Teams."""
-    empresa: str
-    chat_id: str
-    pessoa: str
-    email: str
-    texto: str
-    horarios: list = field(default_factory=list)
-```
-
-Classe `PedidoReuniao`: guarda um pedido de reunião recebido no Teams: empresa, conversa, nome e e-mail da pessoa, o texto da mensagem e os horários sugeridos.
-
-### Linhas 90 a 96
+### Linhas 71 a 77
 
 ```python
 @dataclass
@@ -252,7 +223,7 @@ class Digest:
 
 Classe `Digest`: o resumo do dia inteiro. Tem a hora em que foi gerado, a lista de itens, o clima e a lista de erros. Os erros são as fontes que falharam; o resumo sai mesmo assim com o resto.
 
-### Linhas 98 a 102
+### Linhas 79 a 83
 
 ```python
     def por_empresa(self):
@@ -264,7 +235,7 @@ Classe `Digest`: o resumo do dia inteiro. Tem a hora em que foi gerado, a lista 
 
 Agrupa os itens por empresa num dicionário `{"Acme": [itens...]}`. `setdefault` cria a lista vazia na primeira vez que a empresa aparece.
 
-### Linhas 104 a 110
+### Linhas 85 a 91
 
 ```python
     def to_dict(self):

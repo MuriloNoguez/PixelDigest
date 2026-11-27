@@ -15,574 +15,508 @@ Importa o pygame.
 @24-25
 Importa a configuração e o conversor de cor.
 @26
-Importa a interpretação do comando de reunião (para a prévia ao digitar) e a formatação de horário.
-@27
 Importa as prioridades.
-@28
+@27
 Importa os módulos de animação, fontes, ícones e tela.
-@29
+@28
 Importa as classes de animação usadas aqui.
-@30
+@29
 Importa os climas da demonstração e o cenário.
-@31
+@30
 Importa a tela de Configurações.
-@33-35
+@32-34
 Nomes dos dias da semana e dos meses em português, para a data por extenso.
-@36-37
-Nome amigável de cada fonte.
-@38
+@35
+Nome amigável de cada fonte (o Google Agenda aparece só como "Google").
+@36
 Cor da faixa de prioridade (vermelho para urgente, laranja para alta).
-@39
+@37
 Cores usadas na tela, numa linha só com atribuição múltipla.
-@40
+@38
 Cor da sombra dos textos.
-@41
-Exemplo mostrado no campo de reunião vazio.
-@42-43
+@39-40
 Abas da barra de navegação: chave, texto e ícone.
-@46
+@43
 Cache dos painéis escuros.
-@49
+@46
 Desenha um painel escuro semitransparente.
-@50
+@47
 Docstring: a superfície é reaproveitada para não criar uma nova a cada quadro.
-@51-57
+@48-54
 Procura no cache pelo tamanho e transparência; se não existir, cria (esvaziando o cache se passar de 60).
-@58
+@55
 Desenha o painel.
-@59-60
+@56-57
 Borda opcional.
-@63
+@60
 Transforma uma mensagem de erro técnica numa mensagem amigável.
-@64
+@61
 Docstring com exemplo.
-@65
+@62
 Separa a origem do motivo no primeiro ": ". `partition` devolve três partes: antes, o separador e depois.
-@66-68
+@63-65
 Se a origem é "Empresa / tipo", troca por "Empresa · Nome do serviço".
-@69-77
+@66-74
 Traduz o motivo para uma frase curta conforme palavras-chave: falta login, falta chave, chave recusada ou serviço fora do ar.
-@78
+@75
 Devolve origem e motivo.
-@81
+@78
 Classe da janela principal.
-@82
+@79
 Construtor.
-@83-87
+@80-84
 Guarda configuração, motor, modo demonstração, se o `--demo` veio da linha de comando e o nome.
-@88-89
+@85-86
 Se recebeu uma janela pronta (imagens do README), usa ela; senão cria a janela.
-@90
+@87
 Título da janela.
-@91
+@88
 Relógio que controla os quadros por segundo.
-@92-94
+@89-91
 Calcula o layout pela primeira vez.
-@95
+@92
 Aba inicial.
-@96
+@93
 Animações e avisos ativos.
-@97
+@94
 Resumo atual, cores das empresas e clima.
-@98
-Proposta de reunião aberta.
-@99
-Texto digitado no campo de reunião e mensagem de status.
-@100-101
+@95
+Mensagem de status (ex.: "atualizando…"), mostrada ao lado da hora da última atualização.
+@96-97
 Clima forçado e horas adiantadas (atalhos da demonstração).
-@102
+@98
 Rolagem de cada aba.
-@103
+@99
 Lista dos retângulos clicáveis deste quadro e a ação de cada um.
-@104
+@100
 Texto da dica que aparece ao passar o mouse.
-@105
+@101
 Tela de Configurações, quando aberta.
-@106
+@102
 Hora da última atualização.
-@107
+@103
 Momento do primeiro clique em "Limpar tudo". Começa num valor muito negativo para o botão não abrir já pedindo confirmação.
-@108-109
+@104-105
 Resumos dos e-mails por conta e a conta escolhida.
-@110
+@106
 Laço principal ligado.
-@112
+@108
 Comentário: janela, orientação e layout.
-@113
+@109
 Cria a janela.
-@114-115
+@110-111
 Lê a resolução configurada.
-@116-117
+@112-113
 Tela cheia: `(0, 0)` usa a resolução do monitor.
-@118
+@114
 Senão, janela redimensionável (`RESIZABLE`).
-@120
+@116
 Monta o layout.
-@121
+@117
 Docstring.
-@122
+@118
 Decide a orientação.
-@123-124
+@119-120
 Se não mudou, não faz nada.
-@125-127
+@121-123
 Guarda e cria a tela lógica no tamanho dessa orientação.
-@128-131
+@124-127
 Medidas que mudam com a orientação: altura da barra de navegação, altura do topo e margem.
-@132
+@128
 Retângulo da barra de navegação, embaixo.
-@133
+@129
 Retângulo do conteúdo: entre o topo e a barra, com margens.
-@134-135
+@130-131
 Cria o cenário com um quarto do tamanho (será ampliado 4 vezes).
-@136-138
+@132-134
 Se já existia um cenário, mantém o clima que estava na tela.
-@139-141
+@135-137
 Ajusta as animações ao novo tamanho (centro, largura, altura do banner e dos avisos).
-@143-145
+@139-141
 Quando a janela é redimensionada: pega a superfície nova e recalcula o layout (a "media query").
-@147
+@143
 Comentário: configurações.
-@148-150
+@144-146
 Abre a tela de Configurações numa aba.
-@152
+@148
 Recarrega tudo depois de salvar.
-@153
+@149
 Docstring.
-@154
+@150
 Importa o Motor.
-@155
+@151
 Guarda as opções de tela de antes.
-@156
+@152
 Para o motor antigo.
-@157-158
+@153-154
 Carrega a configuração nova.
-@159-160
+@155-156
 Se as opções de tela mudaram, recria a janela.
-@161-162
+@157-158
 Força recalcular o layout.
-@163
+@159
 Atualiza o título.
-@164
+@160
 Limpa o estado antigo.
-@165-166
+@161-162
 Cria e liga um motor novo com a configuração nova.
-@167
+@163
 Aviso de que as configurações foram salvas.
-@169
+@165
 Comentário: eventos do Motor.
-@170
+@166
 Lê todos os eventos que chegaram.
-@171-175
+@167-171
 Tira da fila sem esperar; quando vazia, termina.
-@176-179
+@172-175
 Clima: guarda e passa para o cenário (a menos que um clima de demonstração esteja forçado).
-@180-183
+@176-179
 Resumo: guarda, anota a hora e limpa o status.
-@184-185
+@180-181
 Bom dia: começa a animação.
-@186-188
+@182-184
 Fim do dia: acende as janelas e começa a animação.
-@189-190
+@185-186
 Aviso: cria um toast com a cor da empresa.
-@191-196
-Proposta de reunião: guarda, vai para a aba Agenda e, se veio do Teams, mostra um aviso.
-@197-200
-Reunião agendada: fecha a proposta e mostra a animação com o primeiro nome da pessoa.
-@201-204
+@187-190
 Resumos de e-mail: guarda e, se a conta escolhida não existe, escolhe a primeira.
-@205-206
-Alarme: mostra a animação.
-@207-209
+@191-193
 Erro: mostra um aviso vermelho.
-@211
+@195
 Comentário: teclado e mouse.
-@212
+@196
 Trata um evento.
-@213
-Procura um alarme ativo.
-@214-215
+@197-198
 Fechar a janela encerra o laço.
-@216-219
+@199-202
 Com as Configurações abertas, o evento vai para elas.
-@220-221
-Com alarme tocando, qualquer tecla ou clique desliga.
-@222-227
-Texto digitado: só vale na aba Agenda com agendador. As teclas 1 a 3 com proposta aberta escolhem horário (tratadas em outro lugar). O texto é limitado a 90 caracteres.
-@228-230
+@203-205
 Rodinha do mouse sobre o conteúdo: rola a aba atual.
-@231-235
+@206-210
 Clique: procura de trás para frente o retângulo clicado (o último desenhado está por cima) e executa a ação.
-@236-237
+@211-212
 Outras teclas.
-@239-243
+@214-218
 Vai para uma aba (ou abre as Configurações).
-@245
+@220
 Trata as teclas.
-@246-247
-Tecla e se está digitando na Agenda.
-@248-249
-Esc fecha a proposta e limpa o texto.
-@250-251
-Backspace apaga.
-@252-254
-Ctrl+V cola no campo de reunião.
-@255-258
-Enter manda o comando de reunião para o Motor e mostra o status.
-@259-262
-Teclas 1, 2 e 3 confirmam o horário correspondente.
-@263-266
-Setas trocam de aba em círculo.
-@267-270
+@221
+Guarda a tecla apertada.
+@222-225
+Setas para a esquerda e para a direita trocam de aba em círculo (o `%` volta para a primeira depois da última).
+@226-229
 F10 abre as Configurações e F5 atualiza.
-@271-274
-Na demonstração, F1 a F4 disparam as ações pelo Motor (os mesmos caminhos do uso real).
-@275-279
+@230-233
+Na demonstração, F1 (bom dia) e F2 (fim do expediente) disparam as ações pelo Motor (os mesmos caminhos do uso real).
+@234-238
 F6 troca o clima da demonstração em círculo (incluindo voltar ao clima real) e avisa.
-@280-281
+@239-240
 F7 adianta o relógio em 3 horas.
-@283
+@242
 Limpar tudo.
-@284-288
+@243-247
 Se o segundo clique veio em menos de 4 segundos, manda o comando, zera a rolagem e avisa.
-@289-290
+@248-249
 Senão, guarda o momento do primeiro clique (o botão passa a mostrar "Confirmar?").
-@292-295
+@251-254
 Tira um item: manda o comando ao Motor e já remove da tela, para sumir na hora.
-@297-299
+@256-258
 Manda o comando de atualizar.
-@301-303
-Manda a confirmação de um horário.
-@305
+@260
 Comentário: utilidades de desenho.
-@306-307
+@261-262
 Hora atual mais o deslocamento da demonstração.
-@309-312
+@264-267
 Escreve um texto e devolve a largura.
-@314-316
+@269-271
 Escreve um texto centralizado.
-@318
+@273
 Botão grande.
-@319-324
+@274-279
 Painel com borda; com o mouse em cima fica preenchido e o texto escuro.
-@325
+@280
 Registra o retângulo e a ação para o clique.
-@327-333
+@282-288
 Botão pequeno, mesma ideia.
-@335-342
+@290-297
 Parágrafo com limite de linhas: se passar, a última linha é cortada com reticências.
-@344
+@299
 Cabeçalho das abas.
-@345
+@300
 Docstring.
-@346
+@301
 Painel do fundo, mais escuro quando o tempo está escuro (para o texto continuar legível).
-@347-350
+@302-305
 Título e texto à direita.
-@351
+@306
 Devolve onde o conteúdo começa.
-@353-358
+@308-313
 Diz se é noite: pelo nascer e pôr do sol reais ou, sem clima, entre 18h e 6h.
-@360-363
+@315-318
 Código do clima atual (do preset da demonstração ou do clima real).
-@365-366
+@320-321
 Data por extenso, como "Segunda-feira, 10 de novembro".
-@368
+@323
 Comentário: topo.
-@369
+@324
 Desenha a barra do topo.
-@370-372
+@325-327
 Painel e linha.
-@373-374
+@328-329
 Hora grande e data.
-@375-382
+@330-337
 À direita, temperatura e ícone do clima.
-@383-385
+@338-340
 Mensagem de status em amarelo.
-@387
+@342
 Comentário: aba Início.
-@388-393
+@343-348
 Próximo compromisso de hoje: o evento futuro mais próximo (`min` com `default=None` se não houver).
-@395
+@350
 Contadores da aba Início.
-@396-400
+@351-355
 Conta urgentes, compromissos de hoje, tarefas e pontos de e-mail com prioridade alta.
-@401-402
+@356-357
 Devolve cada contador com texto, valor, cor e a aba para onde leva ao clicar.
-@404
+@359
 Desenha a aba Início.
-@405-406
+@360-361
 Atalhos.
-@407-417
+@362-372
 Vertical: relógio enorme centralizado, data, clima com 4 horas de previsão, cartão do próximo compromisso, contadores em 2 colunas e a linha de status, um embaixo do outro.
-@418-427
+@373-382
 Horizontal: à esquerda relógio, data e clima com 6 horas; à direita próximo compromisso, contadores e status.
-@428-430
+@383-385
 Na demonstração, mostra a lista de atalhos embaixo.
-@432
+@387
 Bloco do clima.
-@433-437
+@388-392
 Clima de demonstração: ícone e nome.
-@438-440
+@393-395
 Sem clima ainda: "buscando...".
-@441-446
+@396-401
 Ícone, temperatura grande, descrição, mínima, máxima, chance de chuva e cidade.
-@447-450
+@402-405
 Previsão das próximas horas.
-@451
+@406
 Largura de cada coluna.
-@452-459
+@407-414
 Para cada hora: a hora, o ícone (de noite antes das 6h e depois das 19h), a temperatura e a chance de chuva (azul se 30% ou mais).
-@461
+@416
 Cartão do próximo compromisso.
-@462-465
+@417-420
 Painel, ícone e título.
-@466-467
+@421-422
 Sem compromisso: avisa.
-@468-476
+@423-431
 Com compromisso: calcula quantos minutos faltam, escolhe a cor (vermelho até 15 min, amarelo até 1 hora, verde depois), desenha borda, "em X min" ou o horário, o título, e torna o cartão clicável para ir à Agenda.
-@477
+@432
 Devolve onde o cartão termina.
-@479
+@434
 Contadores.
-@480-483
+@435-438
 Calcula linhas, largura e altura de cada bloco.
-@484
+@439
 Posição do mouse.
-@485-491
+@440-446
 Cada bloco: painel (mais claro com o mouse em cima), faixa colorida, número grande e texto. Clicar vai para a aba correspondente.
-@493
+@448
 Linha de status.
-@494-497
-Estado de cada canal: Discord, celular e alarme (este último pelo ouvinte conectado).
-@498-501
+@449-451
+Estado de cada canal: Discord e celular. Cada um está ligado se o interruptor estiver ativo e a chave existir no `.env`.
+@452-455
 Desenha uma bolinha verde ou cinza e o nome de cada canal.
-@502-503
+@456-457
 Hora da última atualização (ou o status).
-@504
+@458
 Botão Atualizar.
-@506
+@460
 Comentário: aba Resumo do dia.
-@507
+@461
 Desenha a aba Resumo.
-@508-511
+@462-465
 Itens, urgentes e cabeçalho.
-@512-519
+@466-473
 Com itens: botão "Limpar tudo" (vira "Confirmar?" em vermelho depois do primeiro clique) e o total de itens.
-@520-522
+@474-476
 Sem resumo ainda: "carregando...".
-@523-527
+@477-481
 Sem empresas: explica e oferece o botão para abrir as Configurações na aba Empresas.
-@528-532
+@482-486
 Desenha a lista e, se houver fontes com erro, um rodapé com os erros.
-@534
+@488
 Desenha a lista do resumo.
-@535
+@489
 Docstring.
-@536-540
+@490-494
 Monta uma lista plana com um título por empresa seguido dos itens dela.
-@541-544
+@495-498
 Lista vazia: mensagem.
-@545-546
+@499-500
 Altura total e limite da rolagem.
-@547-548
+@501-502
 Corta o desenho à área da lista e começa no topo menos a rolagem.
-@549
+@503
 Mouse.
-@550-552
+@504-506
 Para cada linha; para quando passar do fim da área (não desenha o que não aparece).
-@553
+@507
 Cor da empresa.
-@554-559
+@508-513
 Título da empresa: faixa colorida com o nome e a quantidade.
-@560-563
+@514-517
 Item fora da área visível (acima): só soma a altura.
-@564-566
+@518-520
 Retângulo da linha, horário curto e largura disponível para o título.
-@567-577
+@521-531
 Com o mouse em cima: destaca, torna clicável para abrir o link, mostra a dica com o título inteiro se ele foi cortado, e desenha o "×" que tira o item do resumo.
-@578-580
+@532-534
 Faixa de prioridade, ícone do tipo e título.
-@581-583
+@535-537
 Horário à direita (vermelho se atrasado).
-@584
+@538
 Próxima linha.
-@585-586
+@539-540
 Libera o corte e desenha a barra de rolagem.
-@588-592
+@542-546
 Barra de rolagem proporcional (mínimo de 20 pixels).
-@594-604
+@548-558
 Horário curto de um item: a hora (hoje), "atrasado" (tarefa de dia anterior), "amanhã" ou a data.
-@606
+@560
 Rodapé dos erros.
-@607-609
+@561-563
 Linha e título.
-@610-612
+@564-566
 Até 3 erros em texto amigável.
-@613
+@567
 Botão Resolver, que abre as Configurações na aba Chaves de API.
-@615
+@569
 Comentário: aba E-mails.
-@616
+@570
 Desenha a aba E-mails.
-@617-619
+@571-573
 Cabeçalho.
-@620-624
+@574-578
 Sem resumos: explica como conectar o Gmail e oferece o botão.
-@625-634
+@579-588
 Uma "aba" por conta de e-mail, quebrando a linha se não couber. Clicar escolhe a conta e zera a rolagem (a `lambda` faz as duas coisas numa tupla).
-@635
+@589
 Posição abaixo das contas.
-@636
+@590
 Resumo da conta escolhida.
-@637-638
+@591-592
 Frase geral, se veio da IA ou é simples, e a hora.
-@639-640
+@593-594
 Área da lista e cores das prioridades.
-@641-643
+@595-597
 Corta à área e aplica a rolagem.
-@644-652
+@598-606
 Cada ponto: quadrado da cor da prioridade, título, detalhe em até 2 linhas, a ação em amarelo com seta (se houver) e uma linha separadora.
+@607-610
+Libera o corte, limita a rolagem e desenha a barra.
+@612
+Comentário: aba Agenda.
+@613
+Desenha a aba Agenda.
+@614-616
+Cabeçalho da aba e a margem esquerda.
+@617-618
+Eventos ordenados por horário.
+@619-623
+Área da lista, corte, rolagem e mouse.
+@624-626
+Sem eventos: mensagem.
+@627-634
+Ao mudar de dia, escreve "HOJE", "AMANHÃ" ou a data.
+@635-640
+Linha do evento; com o mouse em cima, destaca e torna clicável.
+@641-642
+Hora (cinza se já passou) e ícone.
+@643
+Nome da fonte e, se houver, o detalhe do evento (ex.: Google Meet).
+@644-646
+Minutos que faltam e a marca "em X min" para as próximas 2 horas.
+@647-648
+Título e empresa com a fonte.
+@649-651
+Marca em vermelho (até 15 min) ou amarelo.
+@652
+Próxima linha.
 @653-656
 Libera o corte, limita a rolagem e desenha a barra.
 @658
-Comentário: aba Agenda.
-@659
-Desenha a aba Agenda.
-@660-664
-Cabeçalho e espaço para a barra do agendador.
-@665-666
-Eventos ordenados por horário.
-@667-671
-Área da lista, corte, rolagem e mouse.
-@672-674
-Sem eventos: mensagem.
-@675-682
-Ao mudar de dia, escreve "HOJE", "AMANHÃ" ou a data.
-@683-688
-Linha do evento; com o mouse em cima, destaca e torna clicável.
-@689-690
-Hora (cinza se já passou) e ícone.
-@691
-Fonte e detalhe (sem repetir "Zoom").
-@692-694
-Minutos que faltam e a marca "em X min" para as próximas 2 horas.
-@695-696
-Título e empresa com a fonte.
-@697-699
-Marca em vermelho (até 15 min) ou amarelo.
-@700
-Próxima linha.
-@701-704
-Libera o corte, limita a rolagem e desenha a barra.
-@705-706
-Barra do agendador, se houver.
-@707-708
-Proposta de reunião por cima, se houver.
-@710
-Desenha a proposta de reunião.
-@711-716
-Painel centralizado, mais alto na vertical.
-@717-720
-Pedido do Teams: ícone de mensagem, quem pediu e o texto da mensagem.
-@721-726
-Comando digitado: assunto, pessoa, e-mail e duração.
-@727-728
-Título dos horários.
-@729-730
-Uma coluna na vertical e três na horizontal.
-@731-739
-Cada horário vira um botão com o número (1 a 3), o dia e a hora e o fim. Clicar confirma.
-@740
-Instrução.
-@742
-Barra de comando do agendador.
-@743
-Docstring.
-@744-745
-Painel e o sinal ">".
-@746-750
-Com texto: mostra o fim do que foi digitado e o cursor piscando.
-@751-752
-Sem texto: mostra o exemplo em cinza.
-@753
-Posição da prévia, acima da barra.
-@754-761
-Prévia ao vivo do que o programa entendeu (pessoa, dia, hora, duração), usando a mesma função `interpretar` do Motor. Ajuda a pessoa a ver se escreveu certo antes de apertar Enter.
-@762-764
-Se ainda não entendeu, mostra o formato esperado.
-@766
 Comentário: barra de navegação.
-@767
+@659
 Desenha a barra.
-@768-770
+@660-662
 Painel e linha.
-@771-772
+@663-664
 Largura de cada aba e orientação.
-@773-775
+@665-667
 Selos: quantos urgentes no Resumo e quantos pontos importantes nos E-mails.
-@776
+@668
 Mouse.
-@777-779
+@669-671
 Para cada aba, retângulo e se está ativa.
-@780-783
+@672-675
 Fundo destacado e uma faixa azul em cima da aba ativa.
-@784-785
+@676-677
 Ícone (maior na vertical).
-@786-787
+@678-679
 Texto embaixo.
-@788-792
+@680-684
 Selo vermelho com o número (até 99).
-@793
+@685
 Clicar vai para a aba.
-@795
+@687
 Dica com o título inteiro.
-@796
+@688
 Docstring.
-@797-798
+@689-690
 Sem dica, não faz nada.
-@799-803
+@691-695
 Quebra em até 4 linhas e calcula o tamanho da caixa.
-@804-805
+@696-697
 Posição perto do mouse, sem sair da tela.
-@806-808
+@698-700
 Desenha a caixa e as linhas.
-@810
+@702
 Comentário: quadro.
-@811
+@703
 Desenha um quadro completo.
-@812-813
+@704-705
 Hora e limpa os alvos e a dica.
-@814-815
+@706-707
 Atualiza e desenha o cenário pequeno.
-@816-817
+@708-709
 Animações que desenham no cenário pequeno.
-@818
+@710
 Amplia o cenário para a tela lógica.
-@819-822
+@711-714
 Com as Configurações abertas, elas desenham na própria superfície; se foram fechadas, some.
-@823-829
+@715-721
 Senão: topo (menos na aba Início, que tem o relógio grande), a aba atual (escolhida num dicionário de funções), a barra de navegação e a dica.
-@830-831
+@722-723
 Atualiza animações e avisos.
-@832
+@724
 Onde desenhar as animações: na tela das Configurações, se aberta, ou na tela principal.
-@833-836
+@725-728
 Desenha as animações e os 3 avisos mais recentes.
-@837-838
+@729-730
 Remove as animações e os avisos que terminaram.
-@839
+@731
 Ajusta a tela lógica à janela real.
-@841
+@733
 Laço principal.
-@842
+@734
 Liga a entrada de texto (letras com acento chegam como `TEXTINPUT`).
-@843
+@735
 Enquanto estiver rodando.
-@844
+@736
 Espera o tempo necessário para dar 30 quadros por segundo e devolve o tempo do quadro em segundos.
-@845-849
+@737-741
 Trata os eventos: redimensionar recalcula o layout; os outros são convertidos para a tela lógica e tratados.
-@850-852
+@742-744
 Lê os eventos do Motor, desenha o quadro e mostra na janela (`flip`).
-@853
+@745
 Ao sair, para o Motor.

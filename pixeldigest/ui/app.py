@@ -4,7 +4,7 @@ Abas (barra fixa embaixo, na horizontal e na vertical):
 - Início:       relógio, clima com previsão, próximo compromisso e contadores do dia;
 - Resumo do dia: tudo que chegou das empresas (Slack, ClickUp, e-mails...), com Limpar;
 - E-mails:      resumo dos e-mails com IA, uma aba por conta;
-- Agenda:       compromissos de hoje e amanhã (Google, Zoom, Outlook) e o agendador;
+- Agenda:       compromissos de hoje e amanhã (Google Agenda);
 - Configurar:   abre a tela de Configurações.
 
 Tamanho: o app desenha numa tela lógica (1280x720 na horizontal, 720x1280 na
@@ -23,22 +23,19 @@ import pygame
 
 from .. import config
 from ..config import cor_rgb
-from ..meetings import interpretar, rotulo
 from ..models import ALTA, URGENTE
 from . import effects, font, icons, tela
-from .effects import Agendado, Alarme, BomDia, FimDia, Toast
+from .effects import BomDia, FimDia, Toast
 from .scene import PRESETS, Cena
 from .settings import TelaConfig
 
 DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
          "setembro", "outubro", "novembro", "dezembro"]
-NOMES_SERVICO = {"slack": "Slack", "clickup": "ClickUp", "gmail": "Gmail", "microsoft": "Outlook/Teams",
-                 "zoom": "Zoom", "google_agenda": "Google", "outlook": "Outlook"}
+NOMES_SERVICO = {"slack": "Slack", "clickup": "ClickUp", "gmail": "Gmail", "google_agenda": "Google"}
 COR_PRIO = {URGENTE: (255, 84, 84), ALTA: (255, 176, 60)}
 BRANCO, CINZA, AMARELO, VERDE, VERMELHO, AZUL = (240, 242, 248), (150, 156, 178), (255, 205, 80), (90, 200, 110), (255, 95, 95), (90, 170, 255)
 SOMBRA = (8, 10, 18)
-EXEMPLO = "reunião com Ana amanhã 30min"
 ABAS = [("inicio", "Início", "casa"), ("resumo", "Resumo", "lista"), ("emails", "E-mails", "email"),
         ("agenda", "Agenda", "evento"), ("config", "Configurar", "engrenagem")]
 
@@ -95,8 +92,7 @@ class App:
         self.pagina = "inicio"
         self.efeitos, self.toasts = [], []
         self.resumo, self.cores, self.clima = None, {}, None
-        self.proposta = None
-        self.texto, self.status = "", ""
+        self.status = ""
         self.preset = None            # demo: clima forçado (F6)
         self.desloc_horas = 0         # demo: adianta o relógio (F7)
         self.rolagem = {"resumo": 0, "emails": 0, "agenda": 0}
@@ -161,7 +157,7 @@ class App:
         self.orientacao = None
         self.aplicar_layout()
         pygame.display.set_caption("PixelDigest" + (" (demonstração)" if self.demo else ""))
-        self.resumo, self.clima, self.proposta, self.preset = None, None, None, None
+        self.resumo, self.clima, self.preset = None, None, None
         self.motor = Motor(self.cfg)
         self.motor.start()
         self.toasts.append(Toast("Configurações salvas", "carregando as informações…", VERDE))
@@ -188,43 +184,22 @@ class App:
                 self.efeitos.append(FimDia())
             elif tipo == "toast":
                 self.toasts.append(Toast(d["titulo"], d["texto"], cor_rgb(d.get("cor") or "#ff5050")))
-            elif tipo == "proposta":
-                self.proposta = d["proposta"]
-                self.pagina = "agenda"
-                self.status = ""
-                if d["proposta"].get("origem") == "teams":
-                    self.toasts.append(Toast("Pedido de reunião no Teams", d["proposta"]["pessoa"], (122, 214, 122)))
-            elif tipo == "agendado":
-                self.proposta = None
-                self.status = ""
-                self.efeitos.append(Agendado(d["pessoa"].split()[0], rotulo(d["horario"]), d["assunto"]))
             elif tipo == "emails":
                 self.resumos_email = d["resumos"]
                 if self.conta_email not in self.resumos_email:
                     self.conta_email = next(iter(self.resumos_email), None)
-            elif tipo == "alarme":
-                self.efeitos.append(Alarme(d["titulo"], d["texto"]))
             elif tipo == "erro":
                 self.status = ""
                 self.toasts.append(Toast("Não deu certo", d["texto"], VERMELHO))
 
     # ---------- teclado e mouse ----------
     def tratar(self, ev):
-        alarme = next((e for e in self.efeitos if isinstance(e, Alarme)), None)
         if ev.type == pygame.QUIT:
             self.rodando = False
         elif self.config_tela:
             self.config_tela.evento(ev)           # com as Configurações abertas, o teclado é delas
             if not self.config_tela.aberta:
                 self.config_tela = None
-        elif alarme and ev.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
-            alarme.fechar()                       # qualquer tecla desliga o alarme
-        elif ev.type == pygame.TEXTINPUT:
-            if self.pagina != "agenda" or not self.motor.agendador:
-                return                            # só a Agenda tem campo de texto
-            if self.proposta and not self.texto and ev.text in "123":
-                return                            # 1-3 escolhe horário (tratado no KEYDOWN)
-            self.texto = (self.texto + ev.text)[:90]
         elif ev.type == pygame.MOUSEWHEEL and self.r_conteudo.collidepoint(tela.mouse_pos()):
             if self.pagina in self.rolagem:
                 self.rolagem[self.pagina] = max(0, self.rolagem[self.pagina] - ev.y * 40)
@@ -244,23 +219,7 @@ class App:
 
     def tecla(self, ev):
         k = ev.key
-        digitando = self.pagina == "agenda" and self.texto
-        if k == pygame.K_ESCAPE:
-            self.proposta, self.texto = None, ""
-        elif k == pygame.K_BACKSPACE and digitando:
-            self.texto = self.texto[:-1]
-        elif k == pygame.K_v and ev.mod & pygame.KMOD_CTRL and self.pagina == "agenda":
-            from .widgets import area_de_transferencia
-            self.texto = (self.texto + area_de_transferencia().strip())[:90]
-        elif k in (pygame.K_RETURN, pygame.K_KP_ENTER) and digitando:
-            self.motor.comandos.put(("reuniao", {"texto": self.texto.strip()}))
-            self.status = "procurando horários livres…"
-            self.texto = ""
-        elif self.proposta and not self.texto and pygame.K_1 <= k <= pygame.K_3:
-            i = k - pygame.K_1
-            if i < len(self.proposta["horarios"]):
-                self.confirmar(self.proposta["horarios"][i])
-        elif k in (pygame.K_LEFT, pygame.K_RIGHT) and not digitando:
+        if k in (pygame.K_LEFT, pygame.K_RIGHT):
             abas = [a for a, _, _ in ABAS if a != "config"]
             i = abas.index(self.pagina) + (1 if k == pygame.K_RIGHT else -1)
             self.pagina = abas[i % len(abas)]
@@ -269,7 +228,7 @@ class App:
         elif k == pygame.K_F5:
             self.atualizar()
         elif self.demo:
-            acoes = {pygame.K_F1: "bom_dia", pygame.K_F2: "fim_do_dia", pygame.K_F3: "pedido", pygame.K_F4: "alarme"}
+            acoes = {pygame.K_F1: "bom_dia", pygame.K_F2: "fim_do_dia"}
             if k in acoes:
                 self.motor.comandos.put(("demo", {"acao": acoes[k]}))
             elif k == pygame.K_F6:
@@ -297,10 +256,6 @@ class App:
     def atualizar(self):
         self.motor.comandos.put(("atualizar", {}))
         self.status = "atualizando…"
-
-    def confirmar(self, horario):
-        self.motor.comandos.put(("confirmar", {"proposta": self.proposta, "horario": horario}))
-        self.status = "agendando…"
 
     # ---------- utilidades de desenho ----------
     def agora(self):
@@ -426,7 +381,7 @@ class App:
             self.blocos_contadores(pygame.Rect(direita.x, y, direita.w, 260), agora, 2)
             self.linha_status(pygame.Rect(direita.x, y + 276, direita.w, 56))
         if self.demo:
-            dica = "DEMO · F1 bom dia · F2 18h · F3 pedido · F4 alarme · F6 clima · F7 +3h · setas trocam de aba"
+            dica = "DEMO · F1 bom dia · F2 18h · F6 clima · F7 +3h · setas trocam de aba"
             self.centralizado(font.cortar(dica, c.w - 20, 1), c.centerx, c.bottom - 22, 1, BRANCO)
 
     def bloco_clima(self, r, agora, previsao):
@@ -493,8 +448,7 @@ class App:
     def linha_status(self, r):
         n = self.cfg["notificacoes"]
         canais = [("Discord", n["discord"] and bool(os.getenv("DISCORD_WEBHOOK_URL"))),
-                  ("Celular", n["celular"] and bool(os.getenv("NTFY_TOPIC"))),
-                  ("Alarme", n["ouvir_alarme"] and getattr(self.motor.alarme, "conectado", False))]
+                  ("Celular", n["celular"] and bool(os.getenv("NTFY_TOPIC")))]
         x = r.x + 4
         for nome, ligado in canais:
             pygame.draw.rect(self.tela, VERDE if ligado else (90, 94, 110), (x, r.y + 8, 10, 10))
@@ -660,17 +614,15 @@ class App:
         area = self.r_conteudo
         y = self.cabecalho_painel(area, "AGENDA", "hoje e amanhã")
         x = area.x + 16
-        tem_agendador = bool(self.motor.agendador)
-        barra_h = 96 if tem_agendador else 0
         eventos = sorted([i for i in (self.resumo.itens if self.resumo else []) if i.tipo == "evento" and i.quando],
                          key=lambda i: i.quando)
-        lista = pygame.Rect(area.x, y, area.w, area.bottom - y - barra_h - 8)
+        lista = pygame.Rect(area.x, y, area.w, area.bottom - y - 8)
         self.tela.set_clip(lista)
         yy = lista.y - self.rolagem["agenda"]
         inicio = yy
         mouse = tela.mouse_pos()
         if not eventos:
-            yy = self.paragrafo("Nenhum compromisso hoje nem amanhã. Conecte o Google Agenda ou o Zoom nas Configurações.",
+            yy = self.paragrafo("Nenhum compromisso hoje nem amanhã. Conecte o Google Agenda nas Configurações.",
                                 x, yy + 6, area.w - 32, 2, CINZA)
         dia_atual = None
         for ev in eventos:
@@ -688,7 +640,7 @@ class App:
                     self.alvos.append((linha.clip(lista), lambda u=ev.url: webbrowser.open(u)))
             self.escrever(ev.quando.strftime("%H:%M"), x + 4, yy + 12, 3, CINZA if passou else BRANCO, "titulo", sombra=None)
             self.tela.blit(icons.item("evento", 26), (x + 104, yy + 12))
-            fonte = NOMES_SERVICO.get(ev.fonte, ev.fonte) + (f" · {ev.detalhe}" if ev.detalhe and ev.detalhe not in ("Zoom",) else "")
+            fonte = NOMES_SERVICO.get(ev.fonte, ev.fonte) + (f" · {ev.detalhe}" if ev.detalhe else "")
             falta = int((ev.quando - agora).total_seconds() // 60)
             marca = f"em {falta} min" if 0 <= falta < 120 else ""
             larg = linha.w - 160 - (font.largura(marca, 2) + 16 if marca else 0)
@@ -702,66 +654,6 @@ class App:
         total = yy - inicio
         self.rolagem["agenda"] = max(0, min(self.rolagem["agenda"], max(0, total - lista.h)))
         self.barra_rolagem(lista, total, self.rolagem["agenda"])
-        if tem_agendador:
-            self.desenhar_barra(pygame.Rect(area.x + 12, area.bottom - 60, area.w - 24, 50))
-        if self.proposta:
-            self.desenhar_proposta()
-
-    def desenhar_proposta(self):
-        p = self.proposta
-        c = self.r_conteudo
-        largura = min(c.w - 40, 760)
-        area = pygame.Rect(c.centerx - largura // 2, c.y + 70, largura, 330 if self.orientacao == "vertical" else 250)
-        painel(self.tela, area, 235, (122, 214, 122))
-        x, y = area.x + 20, area.y + 16
-        if p.get("origem") == "teams":
-            self.tela.blit(icons.item("mensagem", 30), (x, y))
-            self.escrever(font.cortar(f"{p['pessoa']} pediu uma reunião", area.w - 80, 3), x + 40, y, 3, (122, 214, 122), sombra=None)
-            y = self.paragrafo(f"“{p.get('texto', '')}”", x, y + 40, area.w - 40, 1, max_linhas=2)
-        else:
-            self.tela.blit(icons.item("evento", 30), (x, y))
-            self.escrever(font.cortar(p["assunto"], area.w - 80, 3), x + 40, y, 3, (122, 214, 122), sombra=None)
-            self.escrever(font.cortar(f"com {p['pessoa']} ({p['email']}) · {p.get('duracao', 30)} min", area.w - 40, 1),
-                          x, y + 40, 1, (220, 224, 236), sombra=None)
-            y += 62
-        self.escrever("Horários livres para vocês dois:", x, y + 8, 2, (200, 206, 222), sombra=None)
-        y += 40
-        colunas = 1 if self.orientacao == "vertical" else 3
-        w = (area.w - 40 - (colunas - 1) * 12) // colunas
-        for i, h in enumerate(p["horarios"][:3]):
-            r = pygame.Rect(x + (i % colunas) * (w + 12), y + (i // colunas) * 58, w, 52)
-            sobre = r.collidepoint(tela.mouse_pos())
-            pygame.draw.rect(self.tela, (70, 150, 80) if sobre else (30, 64, 40), r)
-            pygame.draw.rect(self.tela, (122, 214, 122), r, 2)
-            self.escrever(f"{i + 1}", r.x + 12, r.y + 12, 3, AMARELO, "titulo", sombra=None)
-            self.escrever(rotulo(h), r.x + 44, r.y + 6, 2, BRANCO, sombra=None)
-            self.escrever(f"até {h.fim:%H:%M}", r.x + 44, r.y + 30, 1, CINZA, sombra=None)
-            self.alvos.append((r, lambda h=h: self.confirmar(h)))
-        self.escrever("1, 2 ou 3 (ou clique) para agendar · Esc ignora", x, area.bottom - 26, 1, CINZA, sombra=None)
-
-    def desenhar_barra(self, r):
-        """Campo 'reunião com …' + prévia do que o programa entendeu."""
-        painel(self.tela, r, 215, AZUL)
-        self.escrever(">", r.x + 12, r.y + 10, 3, AZUL, "titulo", sombra=None)
-        if self.texto:
-            t = font.cauda(self.texto, r.w - 70, 2)
-            w = self.escrever(t, r.x + 42, r.y + 14, 2, BRANCO, sombra=None)
-            if pygame.time.get_ticks() // 450 % 2:
-                pygame.draw.rect(self.tela, AZUL, (r.x + 46 + w, r.y + 12, 3, r.h - 24))
-        else:
-            self.escrever(EXEMPLO, r.x + 42, r.y + 14, 2, (100, 110, 140), sombra=None)
-        acima = r.y - 26
-        if self.texto:
-            p = interpretar(self.texto, self.agora().date(), self.cfg["reunioes"]["duracao_padrao"])
-            if p:
-                partes = [p["pessoa"], f"{p['dia']:%d/%m}" if p["dia"] else "próximos dias", f"{p['duracao']} min"]
-                if p["hora"]:
-                    partes.insert(2, f"{p['hora']:%H:%M}")
-                texto = "  ·  ".join(partes) + "  (Enter busca horários)"
-                self.escrever(font.cortar(texto, r.w, 1), r.x + 4, acima, 1, VERDE, sombra=None)
-            else:
-                self.escrever(font.cortar("Comece com: reunião com <pessoa> [amanhã | sexta] [às 14h] [45min]", r.w, 1),
-                              r.x + 4, acima, 1, CINZA, sombra=None)
 
     # ---------- barra de navegação ----------
     def desenhar_nav(self):

@@ -76,131 +76,107 @@ Cabeçalho de autenticação, se houver token.
 Manda a notificação de teste.
 @84
 Mensagem de sucesso.
-@87-89
-Monta o endereço que vai no MacroDroid. O `/publish` do ntfy aceita GET ou POST e recebe título e mensagem na própria URL (`%20` é o espaço codificado).
-@92
-Lê o que chegou no tópico do alarme nas últimas 24 horas, para conferir se o celular está publicando.
-@93
-Docstring.
-@94-95
-Imports usados só nesta função.
-@96-97
-Precisa do tópico.
-@98
-Cabeçalho de autenticação, se houver.
-@99-100
-Pede ao ntfy as mensagens guardadas: `poll=1` devolve o que já existe e encerra (sem ficar conectado), e `since=24h` limita às últimas 24 horas.
-@101
-Cada linha da resposta é um JSON; converte as linhas não vazias.
-@102
-Mantém só os eventos de mensagem.
-@103-104
-Se nada chegou, explica o que conferir.
-@105
-Formata as quatro últimas com data, hora e o começo do texto.
-@106
-Devolve quantas chegaram e as últimas, separadas por um ponto.
-@109
+@87
 Comentário: descobrir canais e workspaces a partir do token.
-@110
+@88
 Conecta no Slack e lista os canais.
-@111-115
+@89-93
 Docstring: diferença entre o token de usuário (xoxp, vê tudo o que você vê, inclusive privados) e o de bot (xoxb, só canais públicos e onde foi convidado).
-@116-117
+@94-95
 Confere o começo do token. `startswith` aceita uma tupla de opções.
-@118
+@96
 Cabeçalho com o token.
-@119
+@97
 `auth.test` confere se o token é válido e devolve o usuário e o workspace.
-@120-121
+@98-99
 A API do Slack responde HTTP 200 mesmo em erro, com `ok: false`. Por isso conferimos o `ok`.
-@122
+@100
 É token de usuário?
-@123
+@101
 Escolhe o método: `users.conversations` (canais de que você participa) para usuário, `conversations.list` (todos os públicos) para bot.
-@124
+@102
 Lista de canais e o cursor da paginação.
-@125
+@103
 Até 60 páginas. O comentário explica: o Slack devolve a lista em páginas.
-@126
+@104
 Parâmetros: canais públicos e privados, sem os arquivados, até 200 por página.
-@127-128
+@105-106
 Se há cursor, pede a próxima página.
-@129
+@107
 Faz a chamada.
-@130-131
+@108-109
 Se não deu certo, provavelmente faltam permissões (escopos) no app do Slack.
-@132
+@110
 Acrescenta os canais desta página.
-@133
+@111
 Pega o cursor da próxima página, que vem dentro de `response_metadata`.
-@134-135
+@112-113
 Sem cursor, acabaram as páginas.
-@136
+@114
 Monta a lista (id, nome) com "(privado)" nos canais privados e ordena pelo nome.
-@137-141
+@115-119
 Texto explicativo: para usuário, quantos canais; para bot, o aviso das limitações.
-@142
+@120
 Devolve o texto, a lista e o id do usuário (o programa usa para saber o que é menção a você).
-@145
+@123
 Valida o token do ClickUp e lista os workspaces.
-@146
+@124
 Docstring.
-@147-148
+@125-126
 O token pessoal do ClickUp começa com "pk_".
-@149
+@127
 Chama a API (o ClickUp usa o token direto no cabeçalho, sem a palavra Bearer).
-@150
+@128
 Devolve a lista de (id, nome) dos workspaces.
-@153
+@131
 Confere a chave do Claude.
-@154
+@132
 Docstring.
-@155-156
+@133-134
 A chave começa com "sk-ant-".
-@157
+@135
 Importa o SDK.
-@158-160
+@136-138
 Faz a menor chamada possível (16 tokens de resposta) só para ver se a chave funciona.
-@161-164
+@139-142
 Transforma os erros do SDK em `ApiError` com mensagens claras.
-@165
+@143
 Mensagem de sucesso.
-@168
+@146
 Testa um serviço de verdade com as opções que estão na tela.
-@169
+@147
 Docstring.
-@170
+@148
 Importa o dicionário de tipos de conector (tipo para classe).
-@171
+@149
 Cria o conector do tipo escolhido.
-@172-173
+@150-151
 Se ainda falta o login OAuth, avisa.
-@174
+@152
 Coleta de verdade.
-@175
+@153
 Mensagem com quantos itens vieram.
-@176-178
+@154-156
 Se o conector anotou avisos (ex.: canais que não deu para ler), mostra até três.
-@179
+@157
 Devolve o texto.
-@182
+@160
 Comentário: iniciar com o Windows.
-@183-185
+@161-163
 Caminho do arquivo na pasta Inicializar do Windows (tudo o que está nela abre quando o usuário entra no Windows).
-@188-189
+@166-167
 Diz se o início automático está ligado: só no Windows e se o arquivo existir.
-@192
+@170
 Liga ou desliga o início automático.
-@193
+@171
 Docstring: cria um script que abre o programa sem a janela preta do terminal.
-@194-195
+@172-173
 Fora do Windows não faz nada.
-@196
+@174
 Caminho do arquivo.
-@197-199
+@175-177
 Para desligar, apaga o arquivo (`missing_ok=True` não reclama se ele já não existir).
-@200
+@178
 Caminho do `pythonw.exe`, a versão do Python que roda sem abrir terminal. Fica na mesma pasta do Python atual.
-@201-204
+@179-182
 Grava um script VBScript de três linhas: cria o objeto de shell do Windows, entra na pasta do projeto e roda `pythonw -m pixeldigest`. O `0` esconde a janela e o `False` não espera terminar. As aspas triplas são o jeito do VBScript de pôr aspas dentro de texto (para caminhos com espaço). `\r\n` é a quebra de linha do Windows.

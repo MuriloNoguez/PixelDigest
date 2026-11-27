@@ -6,16 +6,12 @@ from ..config import ConfigError
 from .clickup import ClickUpConector
 from .demo import EMPRESAS_DEMO, DemoConector
 from .google import GmailConector
-from .microsoft import MicrosoftConector
 from .slack import SlackConector
-from .zoom import ZoomConector
 
 TIPOS = {
     "slack": SlackConector,
     "clickup": ClickUpConector,
     "gmail": GmailConector,
-    "microsoft": MicrosoftConector,   # Outlook + Teams
-    "zoom": ZoomConector,             # reuniões agendadas no Zoom
 }
 
 

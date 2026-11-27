@@ -2,14 +2,14 @@
 
 [Voltar ao índice](README.md) · [Ver o arquivo](../../pixeldigest/ui/settings.py)
 
-A tela de Configurações. Tudo o que o programa precisa (local do clima, horários, notificações, empresas, chaves de API e reuniões) é configurado aqui, sem editar arquivo nenhum.
+A tela de Configurações. Tudo o que o programa precisa (local do clima, horários, notificações, empresas e chaves de API) é configurado aqui, sem editar arquivo nenhum.
 
 ### Linhas 1 a 11
 
 ```python
 """Tela de Configurações: tudo o que o programa precisa, sem editar arquivo nenhum.
 
-Abas: Início, Clima, Horários, Notificações, Empresas, Chaves de API, Reuniões.
+Abas: Início, Clima, Horários, Notificações, Empresas e Chaves de API.
 
 A tela trabalha numa CÓPIA da configuração (self.cfg) e das chaves (self.chaves).
 Nada é gravado até clicar em "Salvar e aplicar": aí config.salvar() escreve o
@@ -129,15 +129,15 @@ Importa as fontes.
 ### Linha 27
 
 ```python
-from .widgets import AMARELO, BRANCO, CINZA, PALETA, VERDE, VERMELHO, Form, copiar
+from .widgets import AMARELO, BRANCO, CINZA, PALETA, VERDE, VERMELHO, Form
 ```
 
-Importa cores, a paleta, o `Form` e a função de copiar dos widgets.
+Importa as cores, a paleta e o `Form` dos widgets.
 
 ### Linha 29
 
 ```python
-ABAS = ["Início", "Clima", "Horários", "Notificações", "Empresas", "Chaves de API", "Reuniões"]
+ABAS = ["Início", "Clima", "Horários", "Notificações", "Empresas", "Chaves de API"]
 ```
 
 Nomes das abas.
@@ -152,24 +152,23 @@ FUSOS = [("America/Sao_Paulo", "Brasília"), ("America/Manaus", "Manaus"), ("Ame
 
 Fusos do Brasil oferecidos: nome IANA e nome mostrado.
 
-### Linhas 33 a 34
+### Linha 33
 
 ```python
-SERVICOS = [("slack", "Slack"), ("clickup", "ClickUp"), ("gmail", "Gmail + Agenda"), ("zoom", "Zoom (reuniões)"),
-            ("microsoft", "Outlook + Teams")]
+SERVICOS = [("slack", "Slack"), ("clickup", "ClickUp"), ("gmail", "Gmail + Agenda")]
 ```
 
-Serviços que uma empresa pode ligar.
+Serviços que uma empresa pode ligar: Slack, ClickUp e Gmail (com a Google Agenda).
+
+### Linha 34
+
+```python
+GLOBAIS = ["DISCORD_WEBHOOK_URL", "NTFY_TOPIC", "NTFY_SERVER", "NTFY_TOKEN", "ANTHROPIC_API_KEY"]
+```
+
+Variáveis globais do `.env` (não pertencem a uma empresa específica): Discord, ntfy e a chave do Claude.
 
 ### Linha 35
-
-```python
-GLOBAIS = ["DISCORD_WEBHOOK_URL", "NTFY_TOPIC", "NTFY_TOPIC_ALARME", "NTFY_SERVER", "NTFY_TOKEN", "ANTHROPIC_API_KEY"]
-```
-
-Variáveis globais do `.env` (não pertencem a uma empresa específica).
-
-### Linha 36
 
 ```python
 LARGURA = 900          # largura útil do conteúdo
@@ -177,7 +176,7 @@ LARGURA = 900          # largura útil do conteúdo
 
 Largura útil do conteúdo.
 
-### Linha 39
+### Linha 38
 
 ```python
 def servico_novo(tipo, empresa):
@@ -185,7 +184,7 @@ def servico_novo(tipo, empresa):
 
 Opções iniciais de um serviço recém-ligado.
 
-### Linha 40
+### Linha 39
 
 ```python
     """Opções iniciais de um serviço recém-ligado. Segredos apontam para uma variável do .env."""
@@ -193,7 +192,7 @@ Opções iniciais de um serviço recém-ligado.
 
 Docstring: os segredos apontam para o nome de uma variável do `.env`.
 
-### Linha 41
+### Linha 40
 
 ```python
     base = {"tipo": tipo}
@@ -201,7 +200,7 @@ Docstring: os segredos apontam para o nome de uma variável do `.env`.
 
 Começa só com o tipo.
 
-### Linhas 42 a 43
+### Linhas 41 a 42
 
 ```python
     if tipo == "slack":
@@ -210,7 +209,7 @@ Começa só com o tipo.
 
 Slack: nome da variável do token, id, canais e DMs desligadas.
 
-### Linhas 44 a 45
+### Linhas 43 a 44
 
 ```python
     elif tipo == "clickup":
@@ -219,7 +218,7 @@ Slack: nome da variável do token, id, canais e DMs desligadas.
 
 ClickUp: variável do token e workspace.
 
-### Linhas 46 a 47
+### Linhas 45 a 46
 
 ```python
     elif tipo == "gmail":
@@ -228,25 +227,7 @@ ClickUp: variável do token e workspace.
 
 Gmail: arquivo de credenciais, nome da conta (o nome da variável sem o "pd_" do começo, em minúsculas), agenda e resumo com IA ligados.
 
-### Linhas 48 a 49
-
-```python
-    elif tipo == "zoom":
-        base.update(account_id="", client_id="", client_secret_env=nome_segredo(empresa, "zoom", "secret"), email="")
-```
-
-Zoom: Account ID, Client ID, variável do Client Secret e e-mail.
-
-### Linhas 50 a 51
-
-```python
-    elif tipo == "microsoft":
-        base.update(client_id="", tenant="organizations", email=True, agenda=True, teams=True, agendador=False)
-```
-
-Microsoft: client id, tenant e quais partes usar (agendador começa desligado).
-
-### Linha 52
+### Linha 47
 
 ```python
     return base
@@ -254,7 +235,7 @@ Microsoft: client id, tenant e quais partes usar (agendador começa desligado).
 
 Devolve.
 
-### Linha 55
+### Linha 50
 
 ```python
 class TelaConfig:
@@ -262,7 +243,7 @@ class TelaConfig:
 
 Classe da tela de Configurações.
 
-### Linha 56
+### Linha 51
 
 ```python
     def __init__(self, app, primeira_vez=False, orientacao="horizontal"):
@@ -270,7 +251,7 @@ Classe da tela de Configurações.
 
 Construtor.
 
-### Linhas 57 a 58
+### Linhas 52 a 53
 
 ```python
         self.app = app
@@ -279,7 +260,7 @@ Construtor.
 
 Guarda o app e se é a primeira vez.
 
-### Linhas 59 a 61
+### Linhas 54 a 56
 
 ```python
         # as Configurações têm a própria tela: 1280x720 (abas na lateral) ou 960x1280 (abas em cima)
@@ -289,7 +270,7 @@ Guarda o app e se é a primeira vez.
 
 As Configurações têm a própria superfície: 1280x720 com abas na lateral, ou 960x1280 com abas em cima na vertical. O app amplia essa superfície para a janela.
 
-### Linha 62
+### Linha 57
 
 ```python
         self.form = Form(self.superficie)
@@ -297,7 +278,7 @@ As Configurações têm a própria superfície: 1280x720 com abas na lateral, ou
 
 Cria o formulário que desenha nessa superfície.
 
-### Linha 63
+### Linha 58
 
 ```python
         self.cfg = config.carregar_bruto()
@@ -305,7 +286,7 @@ Cria o formulário que desenha nessa superfície.
 
 Carrega a configuração bruta (é a cópia que a tela edita).
 
-### Linha 64
+### Linha 59
 
 ```python
         self.chaves = {n: os.getenv(n, "") for n in GLOBAIS}
@@ -313,7 +294,7 @@ Carrega a configuração bruta (é a cópia que a tela edita).
 
 Lê as chaves globais do ambiente.
 
-### Linhas 65 a 68
+### Linhas 60 a 63
 
 ```python
         for emp in self.cfg["empresas"]:
@@ -324,7 +305,7 @@ Lê as chaves globais do ambiente.
 
 Lê também os tokens de cada serviço que tem `token_env`.
 
-### Linha 69
+### Linha 64
 
 ```python
         self.chaves["NTFY_SERVER"] = self.chaves["NTFY_SERVER"] or "https://ntfy.sh"
@@ -332,7 +313,7 @@ Lê também os tokens de cada serviço que tem `token_env`.
 
 Servidor do ntfy padrão.
 
-### Linha 70
+### Linha 65
 
 ```python
         self._migrar()
@@ -340,7 +321,7 @@ Servidor do ntfy padrão.
 
 Converte configurações antigas (ver `_migrar`).
 
-### Linha 71
+### Linha 66
 
 ```python
         self.iniciar_windows = assistente.inicia_com_windows()
@@ -348,7 +329,7 @@ Converte configurações antigas (ver `_migrar`).
 
 Lê se o início com o Windows está ligado.
 
-### Linha 72
+### Linha 67
 
 ```python
         self.original = None           # foto tirada depois do 1º quadro (os campos completam padrões)
@@ -356,7 +337,7 @@ Lê se o início com o Windows está ligado.
 
 Foto do estado original, tirada depois do primeiro quadro (o comentário explica: os campos completam valores padrão no primeiro desenho).
 
-### Linha 73
+### Linha 68
 
 ```python
         self.aba = 0
@@ -364,7 +345,7 @@ Foto do estado original, tirada depois do primeiro quadro (o comentário explica
 
 Aba atual.
 
-### Linha 74
+### Linha 69
 
 ```python
         self.mensagens = {}            # id do botão -> (texto, cor)
@@ -372,7 +353,7 @@ Aba atual.
 
 Mensagens de resultado por botão.
 
-### Linha 75
+### Linha 70
 
 ```python
         self.dados = {}                # resultados guardados (canais do Slack, workspaces, endereços...)
@@ -380,15 +361,7 @@ Mensagens de resultado por botão.
 
 Resultados guardados (canais do Slack, workspaces, endereços...).
 
-### Linha 76
-
-```python
-        self.codigos = {}              # login Microsoft: id -> (site, código)
-```
-
-Códigos de login da Microsoft.
-
-### Linha 77
+### Linha 71
 
 ```python
         self.fila = queue.Queue()
@@ -396,7 +369,7 @@ Códigos de login da Microsoft.
 
 Fila de resultados dos botões.
 
-### Linha 78
+### Linha 72
 
 ```python
         self.busca = ""
@@ -404,7 +377,7 @@ Fila de resultados dos botões.
 
 Texto da busca de endereço.
 
-### Linha 79
+### Linha 73
 
 ```python
         self.confirmar_remover = None
@@ -412,7 +385,7 @@ Texto da busca de endereço.
 
 Empresa aguardando confirmação para remover.
 
-### Linha 80
+### Linha 74
 
 ```python
         self.aberta = True
@@ -420,7 +393,7 @@ Empresa aguardando confirmação para remover.
 
 Se a tela está aberta.
 
-### Linha 81
+### Linha 75
 
 ```python
         self.erro_salvar = ""
@@ -428,7 +401,7 @@ Se a tela está aberta.
 
 Erro ao salvar.
 
-### Linha 83
+### Linha 77
 
 ```python
     # ---------- utilidades ----------
@@ -436,7 +409,7 @@ Erro ao salvar.
 
 Comentário: utilidades.
 
-### Linha 84
+### Linha 78
 
 ```python
     def _migrar(self):
@@ -444,30 +417,30 @@ Comentário: utilidades.
 
 Converte configurações antigas.
 
-### Linhas 85 a 88
+### Linhas 79 a 82
 
 ```python
-        """Configs antigas guardavam campos comuns (ID, tenant, arquivo) no .env.
+        """Configs antigas guardavam campos comuns (ID, arquivo) no .env.
 
         A tela edita esses campos direto no config.yaml; só tokens continuam no .env.
         """
 ```
 
-Docstring: antes, campos comuns (ids, tenant, arquivo) ficavam no `.env`; agora só os tokens ficam lá.
+Docstring: antes, campos comuns (ids e o arquivo de credenciais) ficavam no `.env`; agora só os tokens ficam lá.
 
-### Linhas 89 a 93
+### Linhas 83 a 87
 
 ```python
         for emp in self.cfg["empresas"]:
             for con in emp["conectores"]:
-                for campo in ("meu_id", "equipe_id", "credenciais", "client_id", "tenant"):
+                for campo in ("meu_id", "equipe_id", "credenciais"):
                     if f"{campo}_env" in con:
                         con[campo] = os.getenv(con.pop(f"{campo}_env"), "")
 ```
 
 Para cada campo antigo terminado em `_env`, lê o valor do ambiente, guarda direto no campo e remove a chave antiga (`pop`).
 
-### Linhas 95 a 96
+### Linhas 89 a 90
 
 ```python
     def _foto(self):
@@ -476,7 +449,7 @@ Para cada campo antigo terminado em `_env`, lê o valor do ambiente, guarda dire
 
 Foto do estado: transforma configuração, chaves e início com o Windows num texto JSON ordenado. Comparar textos é um jeito simples de saber se algo mudou.
 
-### Linhas 98 a 99
+### Linhas 92 a 93
 
 ```python
     def mudou(self):
@@ -485,7 +458,7 @@ Foto do estado: transforma configuração, chaves e início com o Windows num te
 
 Mudou se a foto atual é diferente da original.
 
-### Linha 101
+### Linha 95
 
 ```python
     def rodar(self, id_, funcao, *args, depois=None, aguarde="aguarde..."):
@@ -493,7 +466,7 @@ Mudou se a foto atual é diferente da original.
 
 Roda uma função em segundo plano.
 
-### Linha 102
+### Linha 96
 
 ```python
         """Roda funcao(*args) em segundo plano e mostra o resultado embaixo do botão."""
@@ -501,7 +474,7 @@ Roda uma função em segundo plano.
 
 Docstring.
 
-### Linha 103
+### Linha 97
 
 ```python
         self.mensagens[id_] = (aguarde, AMARELO)
@@ -509,7 +482,7 @@ Docstring.
 
 Mostra "aguarde..." embaixo do botão.
 
-### Linha 105
+### Linha 99
 
 ```python
         def trabalho():
@@ -517,7 +490,7 @@ Mostra "aguarde..." embaixo do botão.
 
 Função que a thread executa.
 
-### Linhas 106 a 107
+### Linhas 100 a 101
 
 ```python
             try:
@@ -526,7 +499,7 @@ Função que a thread executa.
 
 Chama a função e põe o resultado na fila com sucesso. `depois` é uma função opcional para tratar o resultado.
 
-### Linhas 108 a 109
+### Linhas 102 a 103
 
 ```python
             except (net.ApiError, config.ConfigError, ValueError) as exc:
@@ -535,7 +508,7 @@ Chama a função e põe o resultado na fila com sucesso. `depois` é uma funçã
 
 Erros esperados: põe a mensagem com falha.
 
-### Linhas 110 a 111
+### Linhas 104 a 105
 
 ```python
             except Exception as exc:  # erro inesperado: mostra em vez de quebrar
@@ -544,7 +517,7 @@ Erros esperados: põe a mensagem com falha.
 
 Erro inesperado: mostra em vez de quebrar a tela.
 
-### Linha 112
+### Linha 106
 
 ```python
         threading.Thread(target=trabalho, daemon=True).start()
@@ -552,7 +525,7 @@ Erro inesperado: mostra em vez de quebrar a tela.
 
 Começa a thread.
 
-### Linha 114
+### Linha 108
 
 ```python
     def _resultados(self):
@@ -560,7 +533,7 @@ Começa a thread.
 
 Lê os resultados que chegaram.
 
-### Linhas 115 a 119
+### Linhas 109 a 113
 
 ```python
         while True:
@@ -572,7 +545,7 @@ Lê os resultados que chegaram.
 
 Tira da fila sem esperar (`get_nowait`); quando a fila está vazia, termina.
 
-### Linhas 120 a 122
+### Linhas 114 a 116
 
 ```python
             if ok and depois:
@@ -582,7 +555,7 @@ Tira da fila sem esperar (`get_nowait`); quando a fila está vazia, termina.
 
 Sucesso com `depois`: chama e mostra o texto que ela devolver (ou "pronto!") em verde.
 
-### Linhas 123 a 124
+### Linhas 117 a 118
 
 ```python
             elif ok:
@@ -591,7 +564,7 @@ Sucesso com `depois`: chama e mostra o texto que ela devolver (ou "pronto!") em 
 
 Sucesso sem `depois`: mostra o resultado em verde.
 
-### Linhas 125 a 126
+### Linhas 119 a 120
 
 ```python
             else:
@@ -600,7 +573,7 @@ Sucesso sem `depois`: mostra o resultado em verde.
 
 Falha: mostra em vermelho.
 
-### Linhas 128 a 132
+### Linhas 122 a 126
 
 ```python
     def _aplicar_chaves_no_ambiente(self):
@@ -612,7 +585,7 @@ Falha: mostra em vermelho.
 
 Antes de testar, coloca as chaves digitadas no ambiente (sem gravar no arquivo), para os conectores enxergarem.
 
-### Linhas 134 a 136
+### Linhas 128 a 130
 
 ```python
     def _cfg_pronto(self):
@@ -622,7 +595,7 @@ Antes de testar, coloca as chaves digitadas no ambiente (sem gravar no arquivo),
 
 Prepara uma configuração válida com as chaves digitadas, para os testes.
 
-### Linha 138
+### Linha 132
 
 ```python
     # ---------- eventos ----------
@@ -630,7 +603,7 @@ Prepara uma configuração válida com as chaves digitadas, para os testes.
 
 Comentário: eventos.
 
-### Linhas 139 a 142
+### Linhas 133 a 136
 
 ```python
     def evento(self, ev):
@@ -641,7 +614,7 @@ Comentário: eventos.
 
 Esc sem campo em foco fecha a tela.
 
-### Linha 143
+### Linha 137
 
 ```python
         self.form.evento(ev)
@@ -649,7 +622,7 @@ Esc sem campo em foco fecha a tela.
 
 Os outros eventos vão para o formulário.
 
-### Linhas 145 a 146
+### Linhas 139 a 140
 
 ```python
     def fechar(self):
@@ -658,7 +631,7 @@ Os outros eventos vão para o formulário.
 
 Fecha.
 
-### Linha 148
+### Linha 142
 
 ```python
     def salvar(self):
@@ -666,7 +639,7 @@ Fecha.
 
 Salva.
 
-### Linhas 149 a 153
+### Linhas 143 a 147
 
 ```python
         try:
@@ -678,7 +651,7 @@ Salva.
 
 Valida antes de gravar; se houver erro, mostra e não salva.
 
-### Linha 154
+### Linha 148
 
 ```python
         config.salvar(self.cfg, self.chaves)
@@ -686,7 +659,7 @@ Valida antes de gravar; se houver erro, mostra e não salva.
 
 Grava o YAML e o `.env`.
 
-### Linha 155
+### Linha 149
 
 ```python
         assistente.definir_inicio_com_windows(self.iniciar_windows)
@@ -694,7 +667,7 @@ Grava o YAML e o `.env`.
 
 Liga ou desliga o início com o Windows.
 
-### Linhas 156 a 158
+### Linhas 150 a 152
 
 ```python
         self.original = self._foto()
@@ -704,7 +677,7 @@ Liga ou desliga o início com o Windows.
 
 Atualiza a foto, limpa o erro e fecha.
 
-### Linha 159
+### Linha 153
 
 ```python
         self.app.recarregar()
@@ -712,7 +685,7 @@ Atualiza a foto, limpa o erro e fecha.
 
 Pede ao app para recarregar tudo com a configuração nova.
 
-### Linha 161
+### Linha 155
 
 ```python
     # ---------- desenho ----------
@@ -720,7 +693,7 @@ Pede ao app para recarregar tudo com a configuração nova.
 
 Comentário: desenho.
 
-### Linha 162
+### Linha 156
 
 ```python
     def desenhar(self, fundo):
@@ -728,7 +701,7 @@ Comentário: desenho.
 
 Desenha a tela inteira.
 
-### Linha 163
+### Linha 157
 
 ```python
         """Desenha tudo na própria superfície; o app ajusta ela ao tamanho da janela."""
@@ -736,7 +709,7 @@ Desenha a tela inteira.
 
 Docstring.
 
-### Linha 164
+### Linha 158
 
 ```python
         self._resultados()
@@ -744,7 +717,7 @@ Docstring.
 
 Processa os resultados dos botões.
 
-### Linhas 165 a 166
+### Linhas 159 a 160
 
 ```python
         tela = self.superficie
@@ -753,7 +726,7 @@ Processa os resultados dos botões.
 
 Superfície e tamanho.
 
-### Linha 167
+### Linha 161
 
 ```python
         pygame.transform.scale(fundo, (largura, altura), tela)      # o cenário aparece atrás
@@ -761,7 +734,7 @@ Superfície e tamanho.
 
 Copia o cenário ampliado para o fundo.
 
-### Linhas 168 a 171
+### Linhas 162 a 165
 
 ```python
         if not hasattr(self, "_escuro"):          # criado uma vez só (economiza memória)
@@ -772,7 +745,7 @@ Copia o cenário ampliado para o fundo.
 
 Escurece o fundo com uma camada criada uma vez só.
 
-### Linhas 172 a 176
+### Linhas 166 a 170
 
 ```python
         # cabeçalho: mesma barra do topo da tela principal
@@ -784,7 +757,7 @@ Escurece o fundo com uma camada criada uma vez só.
 
 Barra do topo.
 
-### Linha 177
+### Linha 171
 
 ```python
         tela.blit(font.render("CONFIGURAÇÕES", 4, BRANCO, shadow=(0, 0, 0), familia="titulo"), (40, 20))
@@ -792,7 +765,7 @@ Barra do topo.
 
 Título.
 
-### Linhas 178 a 180
+### Linhas 172 a 174
 
 ```python
         if not self.vertical:
@@ -802,7 +775,7 @@ Título.
 
 Na horizontal, um subtítulo à direita.
 
-### Linhas 182 a 183
+### Linhas 176 a 177
 
 ```python
         f = self.form
@@ -811,7 +784,7 @@ Na horizontal, um subtítulo à direita.
 
 Começa a parte das abas.
 
-### Linhas 184 a 190
+### Linhas 178 a 184
 
 ```python
         if self.vertical:
@@ -825,7 +798,7 @@ Começa a parte das abas.
 
 Vertical: abas em duas linhas de 4 no topo. Clicar troca a aba, zera a rolagem e tira o foco. A área de conteúdo fica embaixo.
 
-### Linhas 191 a 198
+### Linhas 185 a 192
 
 ```python
         else:
@@ -840,7 +813,7 @@ Vertical: abas em duas linhas de 4 no topo. Clicar troca a aba, zera a rolagem e
 
 Horizontal: abas na lateral esquerda, aviso de alterações não salvas e área de conteúdo à direita.
 
-### Linha 199
+### Linha 193
 
 ```python
         f.terminar()
@@ -848,7 +821,7 @@ Horizontal: abas na lateral esquerda, aviso de alterações não salvas e área 
 
 Termina a parte das abas.
 
-### Linha 201
+### Linha 195
 
 ```python
         # conteúdo da aba, com rolagem
@@ -856,7 +829,7 @@ Termina a parte das abas.
 
 Comentário: conteúdo com rolagem.
 
-### Linhas 202 a 203
+### Linhas 196 a 197
 
 ```python
         f.comecar(area, rolar=True)
@@ -865,16 +838,16 @@ Comentário: conteúdo com rolagem.
 
 Começa a área com rolagem e a posição inicial.
 
-### Linhas 204 a 205
+### Linhas 198 a 199
 
 ```python
         desenhar_aba = [self.aba_inicio, self.aba_clima, self.aba_horarios, self.aba_notificacoes,
-                        self.aba_empresas, self.aba_chaves, self.aba_reunioes][self.aba]
+                        self.aba_empresas, self.aba_chaves][self.aba]
 ```
 
 Lista das funções de cada aba; escolhe a da aba atual pelo índice.
 
-### Linhas 206 a 207
+### Linhas 200 a 201
 
 ```python
         fim = desenhar_aba(x, y)
@@ -883,7 +856,7 @@ Lista das funções de cada aba; escolhe a da aba atual pelo índice.
 
 Desenha a aba e informa a altura do conteúdo para limitar a rolagem.
 
-### Linhas 208 a 211
+### Linhas 202 a 205
 
 ```python
         if f.altura > area.h:      # barrinha de rolagem
@@ -894,7 +867,7 @@ Desenha a aba e informa a altura do conteúdo para limitar a rolagem.
 
 Se o conteúdo é maior que a área, desenha uma barra de rolagem proporcional.
 
-### Linha 213
+### Linha 207
 
 ```python
         # rodapé
@@ -902,7 +875,7 @@ Se o conteúdo é maior que a área, desenha uma barra de rolagem proporcional.
 
 Comentário: rodapé.
 
-### Linhas 214 a 215
+### Linhas 208 a 209
 
 ```python
         f.comecar(pygame.Rect(0, 0, largura, altura))
@@ -911,7 +884,7 @@ Comentário: rodapé.
 
 Começa o rodapé.
 
-### Linhas 216 a 219
+### Linhas 210 a 213
 
 ```python
         if f.botao("salvar", largura - 280, rodape, 240, "Salvar e aplicar", VERDE, h=44):
@@ -922,7 +895,7 @@ Começa o rodapé.
 
 Botões Salvar e Cancelar.
 
-### Linhas 220 a 226
+### Linhas 214 a 220
 
 ```python
         texto_w = largura - 520
@@ -936,7 +909,7 @@ Botões Salvar e Cancelar.
 
 Texto do rodapé: erro ao salvar, aviso de não salvo (na vertical) ou as dicas de teclado.
 
-### Linhas 227 a 228
+### Linhas 221 a 222
 
 ```python
         f.terminar()
@@ -945,7 +918,7 @@ Texto do rodapé: erro ao salvar, aviso de não salvo (na vertical) ou as dicas 
 
 Termina o rodapé e o quadro.
 
-### Linhas 229 a 230
+### Linhas 223 a 224
 
 ```python
         if self.original is None:
@@ -954,7 +927,7 @@ Termina o rodapé e o quadro.
 
 Tira a foto original no primeiro quadro.
 
-### Linha 232
+### Linha 226
 
 ```python
     # ---------- abas ----------
@@ -962,7 +935,7 @@ Tira a foto original no primeiro quadro.
 
 Comentário: abas.
 
-### Linha 233
+### Linha 227
 
 ```python
     def aba_inicio(self, x, y):
@@ -970,7 +943,7 @@ Comentário: abas.
 
 Aba Início.
 
-### Linhas 234 a 240
+### Linhas 228 a 234
 
 ```python
         f = self.form
@@ -984,7 +957,7 @@ Aba Início.
 
 Na primeira vez, mostra boas-vindas e o passo a passo.
 
-### Linhas 241 a 244
+### Linhas 235 a 238
 
 ```python
         y = f.secao(x, y, "Você", LARGURA)
@@ -995,7 +968,7 @@ Na primeira vez, mostra boas-vindas e o passo a passo.
 
 Campo do nome.
 
-### Linhas 245 a 246
+### Linhas 239 a 240
 
 ```python
         self.cfg["demo"] = f.alternar("demo", x, y, self.cfg["demo"], "Modo demonstração (empresas de exemplo, sem contas reais)")
@@ -1004,7 +977,7 @@ Campo do nome.
 
 Modo demonstração.
 
-### Linhas 247 a 249
+### Linhas 241 a 243
 
 ```python
         if sys.platform == "win32":
@@ -1014,7 +987,7 @@ Modo demonstração.
 
 No Windows, o interruptor de abrir com o Windows.
 
-### Linha 250
+### Linha 244
 
 ```python
         y = self._tela(x, y)
@@ -1022,7 +995,7 @@ No Windows, o interruptor de abrir com o Windows.
 
 Seção da tela (orientação e resolução).
 
-### Linhas 251 a 253
+### Linhas 245 a 247
 
 ```python
         y = f.secao(x, y + 10, "Fuso horário", LARGURA)
@@ -1032,7 +1005,7 @@ Seção da tela (orientação e resolução).
 
 Fuso horário.
 
-### Linha 254
+### Linha 248
 
 ```python
         return y + 6 + 42 * 3
@@ -1040,7 +1013,7 @@ Fuso horário.
 
 Devolve o y final.
 
-### Linha 256
+### Linha 250
 
 ```python
     def _tela(self, x, y):
@@ -1048,7 +1021,7 @@ Devolve o y final.
 
 Seção Tela.
 
-### Linha 257
+### Linha 251
 
 ```python
         """Orientação, resolução e tela cheia (o layout se ajusta como uma media query)."""
@@ -1056,7 +1029,7 @@ Seção Tela.
 
 Docstring.
 
-### Linha 258
+### Linha 252
 
 ```python
         from .tela import ORIENTACOES, RESOLUCOES
@@ -1064,7 +1037,7 @@ Docstring.
 
 Importa as opções de orientação e resolução.
 
-### Linhas 259 a 262
+### Linhas 253 a 256
 
 ```python
         f, t = self.form, self.cfg["tela"]
@@ -1075,7 +1048,7 @@ Importa as opções de orientação e resolução.
 
 Atalhos, título e explicação.
 
-### Linhas 263 a 264
+### Linhas 257 a 258
 
 ```python
         t["orientacao"] = f.opcoes("orient", x, y + 6, t["orientacao"], ORIENTACOES, 200, 4)
@@ -1084,7 +1057,7 @@ Atalhos, título e explicação.
 
 Botões de orientação.
 
-### Linhas 265 a 268
+### Linhas 259 a 262
 
 ```python
         f.texto(x, y, "Tamanho da janela ao abrir")
@@ -1095,7 +1068,7 @@ Botões de orientação.
 
 Resoluções conforme a orientação (na automática, todas).
 
-### Linha 269
+### Linha 263
 
 ```python
         escolhas = [(r, r.replace("x", " x ")) for r in lista]
@@ -1103,7 +1076,7 @@ Resoluções conforme a orientação (na automática, todas).
 
 Texto mostrado com espaços em volta do "x".
 
-### Linhas 270 a 271
+### Linhas 264 a 265
 
 ```python
         if t["resolucao"] not in lista:
@@ -1112,7 +1085,7 @@ Texto mostrado com espaços em volta do "x".
 
 Se a resolução salva não está na lista, usa a segunda (a padrão de cada grupo).
 
-### Linhas 272 a 273
+### Linhas 266 a 267
 
 ```python
         t["resolucao"] = f.opcoes("resol", x, y + 26, t["resolucao"], escolhas, 200, 4)
@@ -1121,7 +1094,7 @@ Se a resolução salva não está na lista, usa a segunda (a padrão de cada gru
 
 Botões de resolução e cálculo da altura usada (linhas de 4).
 
-### Linha 274
+### Linha 268
 
 ```python
         t["tela_cheia"] = f.alternar("cheia", x, y, t["tela_cheia"], "Tela cheia (ocupa o monitor inteiro)")
@@ -1129,7 +1102,7 @@ Botões de resolução e cálculo da altura usada (linhas de 4).
 
 Tela cheia.
 
-### Linha 275
+### Linha 269
 
 ```python
         return y + 40
@@ -1137,7 +1110,7 @@ Tela cheia.
 
 Devolve.
 
-### Linha 277
+### Linha 271
 
 ```python
     def aba_clima(self, x, y):
@@ -1145,7 +1118,7 @@ Devolve.
 
 Aba Clima.
 
-### Linhas 278 a 281
+### Linhas 272 a 275
 
 ```python
         f = self.form
@@ -1156,7 +1129,7 @@ Aba Clima.
 
 Título, explicação e campo de busca.
 
-### Linhas 282 a 284
+### Linhas 276 a 278
 
 ```python
         if f.botao("buscar", x + 532, y + 8, 120, "Buscar"):
@@ -1166,7 +1139,7 @@ Título, explicação e campo de busca.
 
 Botão Buscar: roda a busca de endereço e guarda os resultados. O truque `__setitem__(...) or texto` guarda e depois devolve o texto, numa `lambda` de uma linha (o `__setitem__` devolve `None`).
 
-### Linhas 285 a 287
+### Linhas 279 a 281
 
 ```python
         if f.botao("aqui", x + 664, y + 8, 236, "Minha localização"):
@@ -1176,7 +1149,7 @@ Botão Buscar: roda a busca de endereço e guarda os resultados. O truque `__set
 
 Botão Minha localização, pelo IP.
 
-### Linha 288
+### Linha 282
 
 ```python
         y = f.status(x, y + 52, self.mensagens.get("buscar")) + 6
@@ -1184,7 +1157,7 @@ Botão Minha localização, pelo IP.
 
 Mensagem do resultado.
 
-### Linhas 289 a 293
+### Linhas 283 a 287
 
 ```python
         for i, r in enumerate(self.dados.get("enderecos", [])):
@@ -1196,7 +1169,7 @@ Mensagem do resultado.
 
 Cada resultado vira um botão; clicar escolhe o local.
 
-### Linhas 294 a 298
+### Linhas 288 a 292
 
 ```python
         y = f.secao(x, y + 14, "Escolhido", LARGURA)
@@ -1208,7 +1181,7 @@ Cada resultado vira um botão; clicar escolhe o local.
 
 Mostra o local escolhido e as coordenadas.
 
-### Linhas 299 a 303
+### Linhas 293 a 297
 
 ```python
         if f.botao("climaagora", x, y + 10, 220, "Ver o clima agora"):
@@ -1220,7 +1193,7 @@ Mostra o local escolhido e as coordenadas.
 
 Botão "Ver o clima agora": busca e mostra temperatura, descrição e chance de chuva.
 
-### Linha 304
+### Linha 298
 
 ```python
         return f.status(x, y + 56, self.mensagens.get("climaagora"))
@@ -1228,7 +1201,7 @@ Botão "Ver o clima agora": busca e mostra temperatura, descrição e chance de 
 
 Mensagem do resultado.
 
-### Linha 306
+### Linha 300
 
 ```python
     def escolher_local(self, r):
@@ -1236,7 +1209,7 @@ Mensagem do resultado.
 
 Escolhe um local.
 
-### Linhas 307 a 308
+### Linhas 301 a 302
 
 ```python
         self.cfg["clima"] = {"local": r["local"], "cidade": r.get("cidade") or r["local"].split(",")[0],
@@ -1245,7 +1218,7 @@ Escolhe um local.
 
 Grava local, cidade e coordenadas.
 
-### Linha 309
+### Linha 303
 
 ```python
         self.dados["enderecos"] = []
@@ -1253,7 +1226,7 @@ Grava local, cidade e coordenadas.
 
 Limpa a lista de resultados.
 
-### Linhas 310 a 312
+### Linhas 304 a 306
 
 ```python
         if r.get("fuso"):
@@ -1263,7 +1236,7 @@ Limpa a lista de resultados.
 
 Se o resultado trouxe o fuso, usa.
 
-### Linhas 313 a 318
+### Linhas 307 a 312
 
 ```python
         else:
@@ -1276,7 +1249,7 @@ Se o resultado trouxe o fuso, usa.
 
 Senão, pergunta o fuso ao Open-Meteo em segundo plano e aplica.
 
-### Linha 320
+### Linha 314
 
 ```python
     def aba_horarios(self, x, y):
@@ -1284,7 +1257,7 @@ Senão, pergunta o fuso ao Open-Meteo em segundo plano e aplica.
 
 Aba Horários.
 
-### Linhas 321 a 327
+### Linhas 315 a 322
 
 ```python
         f = self.form
@@ -1294,32 +1267,12 @@ Aba Horários.
         h["inicio_dia"] = f.hora("ini", x + 420, y, h["inicio_dia"])
         f.texto(x, y + 60, "Fim do expediente")
         h["fim_dia"] = f.hora("fim", x + 420, y + 50, h["fim_dia"])
+        return y + 110
 ```
 
-Seletores de horário do bom dia e do fim do expediente.
+Seletores de horário do bom dia e do fim do expediente. Devolve onde a aba termina, para a rolagem.
 
-### Linhas 328 a 333
-
-```python
-        y = f.secao(x, y + 110, "Horário de trabalho", LARGURA)
-        y = f.paragrafo(x, y, "O agendador só sugere reuniões dentro deste horário, de segunda a sexta.", LARGURA)
-        f.texto(x, y + 18, "Das")
-        h["expediente"][0] = f.hora("exp0", x + 60, y + 8, h["expediente"][0])
-        f.texto(x + 240, y + 18, "até")
-        h["expediente"][1] = f.hora("exp1", x + 300, y + 8, h["expediente"][1])
-```
-
-Horário de trabalho (início e fim do expediente).
-
-### Linha 334
-
-```python
-        return y + 60
-```
-
-Devolve.
-
-### Linha 336
+### Linha 324
 
 ```python
     def aba_notificacoes(self, x, y):
@@ -1327,7 +1280,7 @@ Devolve.
 
 Aba Notificações.
 
-### Linha 337
+### Linha 325
 
 ```python
         f, n, ch = self.form, self.cfg["notificacoes"], self.chaves
@@ -1335,7 +1288,7 @@ Aba Notificações.
 
 Atalhos.
 
-### Linhas 338 a 342
+### Linhas 326 a 330
 
 ```python
         y = f.secao(x, y, "Discord", LARGURA)
@@ -1347,7 +1300,7 @@ Atalhos.
 
 Discord: interruptor e, se ligado, a seção do webhook.
 
-### Linhas 343 a 345
+### Linhas 331 a 333
 
 ```python
         y = f.secao(x, y + 10, "Celular (app ntfy, grátis)", LARGURA)
@@ -1357,7 +1310,7 @@ Discord: interruptor e, se ligado, a seção do webhook.
 
 Celular: interruptor.
 
-### Linhas 346 a 349
+### Linhas 334 a 337
 
 ```python
         if n["celular"]:
@@ -1368,7 +1321,7 @@ Celular: interruptor.
 
 Se ligado: passo a passo.
 
-### Linhas 350 a 353
+### Linhas 338 a 341
 
 ```python
             f.texto(x, y + 8, "Tópico (funciona como senha, não divulgue)")
@@ -1379,7 +1332,7 @@ Se ligado: passo a passo.
 
 Campo do tópico e botão Gerar.
 
-### Linhas 354 a 356
+### Linhas 342 a 344
 
 ```python
             if f.botao("testcel", x, y + 76, 220, "Testar celular"):
@@ -1389,7 +1342,7 @@ Campo do tópico e botão Gerar.
 
 Botão Testar celular.
 
-### Linhas 357 a 359
+### Linhas 345 a 347
 
 ```python
             if ch["NTFY_TOPIC"]:
@@ -1399,109 +1352,7 @@ Botão Testar celular.
 
 QR code do endereço do tópico, para assinar com a câmera do celular.
 
-### Linhas 360 a 362
-
-```python
-        y = f.secao(x, y + 10, "Alarme do celular", LARGURA)
-        n["ouvir_alarme"] = f.alternar("nalarm", x, y, n["ouvir_alarme"], "Mostrar na tela quando o alarme do celular tocar")
-        y += 40
-```
-
-Alarme do celular: interruptor.
-
-### Linhas 363 a 365
-
-```python
-        if n["ouvir_alarme"]:
-            if not ch["NTFY_TOPIC_ALARME"]:
-                ch["NTFY_TOPIC_ALARME"] = assistente.novo_topico("pixeldigest-alarme")
-```
-
-Se ligado e ainda sem tópico do alarme, gera um.
-
-### Linha 366
-
-```python
-            url = assistente.endereco_alarme(ch["NTFY_SERVER"], ch["NTFY_TOPIC_ALARME"])
-```
-
-Endereço que vai no MacroDroid.
-
-### Linhas 367 a 372
-
-```python
-            topo = y
-            y = f.paragrafo(x, y, "No celular, abra o MacroDroid e crie uma macro:", 600, BRANCO)
-            y = f.paragrafo(x, y, "1. Gatilho: Notificação recebida, app Relógio, texto contém \"Alarme\".", 600)
-            y = f.paragrafo(x, y, "2. Ação: Requisição HTTP (GET ou POST, tanto faz) no endereço abaixo. "
-                                  "Para não digitar errado, aponte a câmera para o QR code, copie e cole.", 600)
-            y = f.paragrafo(x, y + 4, url, 600, AMARELO, 1)
-```
-
-Passo a passo do MacroDroid e o endereço em amarelo.
-
-### Linhas 373 a 375
-
-```python
-            if f.botao("copiaalarm", x, y + 8, 170, "Copiar endereço"):
-                copiar(url)
-                self.mensagens["testalarm"] = ("endereço copiado", VERDE)
-```
-
-Copiar endereço.
-
-### Linhas 376 a 379
-
-```python
-            if f.botao("testalarm", x + 180, y + 8, 200, "Testar alarme agora"):
-                self.rodar("testalarm", assistente.testar_ntfy, ch["NTFY_SERVER"], ch["NTFY_TOPIC_ALARME"],
-                           ch["NTFY_TOKEN"], "Alarme", "Teste do alarme",
-                           depois=lambda r: "enviado pelo PC! Se já salvou, o despertador aparece na tela")
-```
-
-Testar alarme: publica no tópico do alarme a partir do PC.
-
-### Linhas 380 a 382
-
-```python
-            if f.botao("chegou", x, y + 50, 380, "Ver o que chegou do celular"):
-                self.rodar("testalarm", assistente.ultimas_mensagens, ch["NTFY_SERVER"], ch["NTFY_TOPIC_ALARME"],
-                           ch["NTFY_TOKEN"], aguarde="consultando o ntfy...")
-```
-
-Ver o que chegou do celular nas últimas 24 horas.
-
-### Linhas 383 a 388
-
-```python
-            ouvinte = getattr(self.app.motor, "alarme", None)
-            if ouvinte is not None and getattr(ouvinte, "conectado", False):
-                estado = "O PC está escutando o celular agora." + (f" Último alarme: {ouvinte.ultima[0]}" if ouvinte.ultima else "")
-                f.texto(x, y + 96, estado, VERDE, 1)
-            else:
-                f.texto(x, y + 96, "O PC ainda não está escutando (salve as configurações).", AMARELO, 1)
-```
-
-Mostra se o PC está escutando o tópico agora (e a hora do último alarme).
-
-### Linha 389
-
-```python
-            y = f.status(x, y + 122, self.mensagens.get("testalarm"))
-```
-
-Mensagem.
-
-### Linhas 390 a 391
-
-```python
-            lado = f.qrcode(x + 640, topo, url, 3) or 0
-            y = max(y, topo + lado + 10)
-```
-
-QR code do endereço.
-
-### Linhas 392 a 396
+### Linhas 348 a 352
 
 ```python
         y = f.secao(x, y + 10, "Avançado (opcional)", LARGURA)
@@ -1513,7 +1364,7 @@ QR code do endereço.
 
 Avançado: servidor e token do ntfy.
 
-### Linha 397
+### Linha 353
 
 ```python
         return y + 70
@@ -1521,7 +1372,7 @@ Avançado: servidor e token do ntfy.
 
 Devolve.
 
-### Linha 399
+### Linha 355
 
 ```python
     def _discord(self, x, y):
@@ -1529,7 +1380,7 @@ Devolve.
 
 Seção do Discord (usada em duas abas).
 
-### Linhas 400 a 403
+### Linhas 356 a 359
 
 ```python
         f = self.form
@@ -1540,7 +1391,7 @@ Seção do Discord (usada em duas abas).
 
 Passo a passo e campo secreto do webhook.
 
-### Linhas 404 a 405
+### Linhas 360 a 361
 
 ```python
         if f.botao("testdisc", x, y + 52, 220, "Testar Discord"):
@@ -1549,7 +1400,7 @@ Passo a passo e campo secreto do webhook.
 
 Botão Testar Discord.
 
-### Linha 406
+### Linha 362
 
 ```python
         return f.status(x, y + 96, self.mensagens.get("testdisc")) + 6
@@ -1557,7 +1408,7 @@ Botão Testar Discord.
 
 Mensagem.
 
-### Linha 408
+### Linha 364
 
 ```python
     def aba_empresas(self, x, y):
@@ -1565,7 +1416,7 @@ Mensagem.
 
 Aba Empresas.
 
-### Linhas 409 a 411
+### Linhas 365 a 367
 
 ```python
         f = self.form
@@ -1575,7 +1426,7 @@ Aba Empresas.
 
 Explicação.
 
-### Linha 412
+### Linha 368
 
 ```python
         for i, emp in enumerate(list(self.cfg["empresas"])):
@@ -1583,7 +1434,7 @@ Explicação.
 
 Para cada empresa (em cópia da lista, porque ela pode ser removida no meio).
 
-### Linhas 413 a 414
+### Linhas 369 a 370
 
 ```python
             topo = y
@@ -1592,7 +1443,7 @@ Para cada empresa (em cópia da lista, porque ela pode ser removida no meio).
 
 Faixa colorida à esquerda.
 
-### Linhas 415 a 417
+### Linhas 371 a 373
 
 ```python
             f.texto(x, y, "Nome da empresa")
@@ -1602,7 +1453,7 @@ Faixa colorida à esquerda.
 
 Nome da empresa.
 
-### Linhas 418 a 419
+### Linhas 374 a 375
 
 ```python
             f.texto(x + 470, y, "Cor")
@@ -1611,7 +1462,7 @@ Nome da empresa.
 
 Cor.
 
-### Linhas 420 a 423
+### Linhas 376 a 379
 
 ```python
             y += 72
@@ -1622,7 +1473,7 @@ Cor.
 
 Interruptor de empresa ativa.
 
-### Linhas 424 a 425
+### Linhas 380 a 381
 
 ```python
             f.texto(x, y, "Serviços que essa empresa usa:")
@@ -1631,7 +1482,7 @@ Interruptor de empresa ativa.
 
 Título dos serviços.
 
-### Linha 426
+### Linha 382
 
 ```python
             ligados = {c["tipo"] for c in emp["conectores"]}
@@ -1639,7 +1490,7 @@ Título dos serviços.
 
 Tipos já ligados.
 
-### Linhas 427 a 432
+### Linhas 383 a 388
 
 ```python
             for j, (tipo, rotulo) in enumerate(SERVICOS):
@@ -1652,7 +1503,7 @@ Tipos já ligados.
 
 Um chip por serviço. Marcar acrescenta um serviço novo com as opções iniciais; desmarcar remove.
 
-### Linha 433
+### Linha 389
 
 ```python
             y += 38 * ((len(SERVICOS) + 2) // 3) + 8
@@ -1660,22 +1511,7 @@ Um chip por serviço. Marcar acrescenta um serviço novo com as opções iniciai
 
 Altura usada pelos chips.
 
-### Linhas 434 a 441
-
-```python
-            ms = next((c for c in emp["conectores"] if c["tipo"] == "microsoft"), None)
-            if ms:
-                f.texto(x, y, "No Outlook + Teams, usar:")
-                y += 26
-                for k, (chave, rotulo) in enumerate([("email", "E-mails"), ("agenda", "Agenda"), ("teams", "Chats do Teams"),
-                                                     ("agendador", "Agendador de reuniões")]):
-                    ms[chave], _ = f.chip(f"emp{i}ms{chave}", x + (k % 2) * 300, y + (k // 2) * 38, rotulo, ms.get(chave, True))
-                y += 84
-```
-
-Se tem Microsoft, chips das partes a usar (e-mails, agenda, Teams, agendador).
-
-### Linhas 442 a 448
+### Linhas 390 a 396
 
 ```python
             rotulo = "Clique de novo para confirmar" if self.confirmar_remover == i else "Remover empresa"
@@ -1689,7 +1525,7 @@ Se tem Microsoft, chips das partes a usar (e-mails, agenda, Teams, agendador).
 
 Remover empresa com confirmação: o primeiro clique troca o texto, o segundo remove.
 
-### Linha 449
+### Linha 397
 
 ```python
             pygame.draw.rect(f.tela, config.cor_rgb(emp.get("cor", "#5ab0ff")), f.r(x - 10, topo, 4, y + 34 - topo))
@@ -1697,7 +1533,7 @@ Remover empresa com confirmação: o primeiro clique troca o texto, o segundo re
 
 Faixa colorida com a altura total do bloco.
 
-### Linha 450
+### Linha 398
 
 ```python
             y += 60
@@ -1705,7 +1541,7 @@ Faixa colorida com a altura total do bloco.
 
 Espaço entre empresas.
 
-### Linhas 451 a 454
+### Linhas 399 a 402
 
 ```python
         if f.botao("addemp", x, y, 300, "+ Adicionar empresa", VERDE, h=40):
@@ -1716,7 +1552,7 @@ Espaço entre empresas.
 
 Adicionar empresa com a próxima cor da paleta.
 
-### Linha 455
+### Linha 403
 
 ```python
         return y + 50
@@ -1724,7 +1560,7 @@ Adicionar empresa com a próxima cor da paleta.
 
 Devolve.
 
-### Linha 457
+### Linha 405
 
 ```python
     def aba_chaves(self, x, y):
@@ -1732,7 +1568,7 @@ Devolve.
 
 Aba Chaves de API.
 
-### Linhas 458 a 460
+### Linhas 406 a 408
 
 ```python
         f = self.form
@@ -1742,7 +1578,7 @@ Aba Chaves de API.
 
 Explicação: as chaves ficam só no `.env` do computador.
 
-### Linhas 461 a 462
+### Linhas 409 a 410
 
 ```python
         y = f.secao(x, y, "Discord", LARGURA)
@@ -1751,7 +1587,7 @@ Explicação: as chaves ficam só no `.env` do computador.
 
 Discord.
 
-### Linhas 463 a 468
+### Linhas 411 a 416
 
 ```python
         y = f.secao(x, y + 6, "Celular (ntfy)", LARGURA)
@@ -1764,7 +1600,7 @@ Discord.
 
 ntfy: tópico e token.
 
-### Linha 469
+### Linha 417
 
 ```python
         y = self._chaves_claude(x, y)
@@ -1772,7 +1608,7 @@ ntfy: tópico e token.
 
 Claude.
 
-### Linhas 470 a 471
+### Linhas 418 a 419
 
 ```python
         if not self.cfg["empresas"]:
@@ -1781,7 +1617,7 @@ Claude.
 
 Sem empresas, avisa.
 
-### Linhas 472 a 476
+### Linhas 420 a 424
 
 ```python
         for i, emp in enumerate(self.cfg["empresas"]):
@@ -1793,7 +1629,7 @@ Sem empresas, avisa.
 
 Empresa desligada: mostra só o aviso.
 
-### Linhas 477 a 480
+### Linhas 425 a 428
 
 ```python
             for con in emp["conectores"]:
@@ -1804,7 +1640,7 @@ Empresa desligada: mostra só o aviso.
 
 Para cada serviço, um título e a seção específica. `getattr(self, f"_chaves_{tipo}")` chama o método pelo nome montado (ex.: `_chaves_slack`).
 
-### Linhas 481 a 483
+### Linhas 429 a 431
 
 ```python
                 if f.botao(f"t{i}{con['tipo']}", x, y, 260, "Testar este serviço"):
@@ -1814,7 +1650,7 @@ Para cada serviço, um título e a seção específica. `getattr(self, f"_chaves
 
 Botão Testar este serviço: roda `testar_servico` com uma cópia das opções. Os argumentos padrão `e=emp, c=con` da `lambda` congelam os valores do laço (sem isso, todas as `lambda` usariam a última empresa).
 
-### Linha 484
+### Linha 432
 
 ```python
                 y = f.status(x, y + 44, self.mensagens.get(f"t{i}{con['tipo']}")) + 4
@@ -1822,7 +1658,7 @@ Botão Testar este serviço: roda `testar_servico` com uma cópia das opções. 
 
 Mensagem.
 
-### Linha 485
+### Linha 433
 
 ```python
         return y
@@ -1830,7 +1666,7 @@ Mensagem.
 
 Devolve.
 
-### Linha 487
+### Linha 435
 
 ```python
     def _segredo(self, id_, con, campo, x, y, w, rotulo, dica):
@@ -1838,7 +1674,7 @@ Devolve.
 
 Campo de chave secreta.
 
-### Linha 488
+### Linha 436
 
 ```python
         """Campo de chave secreta: o valor vai para self.chaves[nome da variável]."""
@@ -1846,7 +1682,7 @@ Campo de chave secreta.
 
 Docstring.
 
-### Linha 489
+### Linha 437
 
 ```python
         nome = con.setdefault(f"{campo}_env", nome_segredo(id_, campo))
@@ -1854,7 +1690,7 @@ Docstring.
 
 Nome da variável: o que já está nas opções ou um novo (`setdefault` grava se faltar).
 
-### Linhas 490 a 492
+### Linhas 438 a 440
 
 ```python
         self.form.texto(x, y, rotulo)
@@ -1864,7 +1700,7 @@ Nome da variável: o que já está nas opções ou um novo (`setdefault` grava s
 
 Campo secreto; o valor vai para o dicionário de chaves.
 
-### Linha 493
+### Linha 441
 
 ```python
         return self.chaves[nome]
@@ -1872,7 +1708,7 @@ Campo secreto; o valor vai para o dicionário de chaves.
 
 Devolve.
 
-### Linha 495
+### Linha 443
 
 ```python
     def _chaves_slack(self, id_, emp, con, x, y):
@@ -1880,7 +1716,7 @@ Devolve.
 
 Seção do Slack.
 
-### Linhas 496 a 500
+### Linhas 444 a 448
 
 ```python
         f = self.form
@@ -1892,7 +1728,7 @@ Seção do Slack.
 
 Instruções com os escopos necessários.
 
-### Linhas 501 a 502
+### Linhas 449 a 450
 
 ```python
         if f.botao(id_ + "guia", x, y + 6, 240, "Abrir api.slack.com"):
@@ -1901,7 +1737,7 @@ Instruções com os escopos necessários.
 
 Abrir api.slack.com.
 
-### Linhas 503 a 504
+### Linhas 451 a 452
 
 ```python
         y += 50
@@ -1910,7 +1746,7 @@ Abrir api.slack.com.
 
 Campo do token.
 
-### Linha 505
+### Linha 453
 
 ```python
         if f.botao(id_ + "con", x + 710, y + 22, 180, "Conectar"):
@@ -1918,7 +1754,7 @@ Campo do token.
 
 Botão Conectar.
 
-### Linhas 506 a 517
+### Linhas 454 a 465
 
 ```python
             def pronto(r, c=con, k=id_):
@@ -1937,7 +1773,7 @@ Botão Conectar.
 
 Função que trata o resultado: guarda os canais, usa o id de membro do próprio token, remove da seleção canais que não existem mais e devolve o texto.
 
-### Linha 518
+### Linha 466
 
 ```python
             self.rodar(id_ + "con", assistente.slack_conectar, token.strip(), depois=pronto)
@@ -1945,7 +1781,7 @@ Função que trata o resultado: guarda os canais, usa o id de membro do próprio
 
 Roda a conexão em segundo plano.
 
-### Linha 519
+### Linha 467
 
 ```python
         y = f.status(x, y + 66, self.mensagens.get(id_ + "con"))
@@ -1953,7 +1789,7 @@ Roda a conexão em segundo plano.
 
 Mensagem.
 
-### Linhas 520 a 521
+### Linhas 468 a 469
 
 ```python
         canais = self.dados.get(id_ + "canais")
@@ -1962,7 +1798,7 @@ Mensagem.
 
 Canais disponíveis e escolhidos.
 
-### Linhas 522 a 535
+### Linhas 470 a 483
 
 ```python
         if canais:
@@ -1983,7 +1819,7 @@ Canais disponíveis e escolhidos.
 
 Desenha um chip por canal, quebrando a linha quando não cabe, e atualiza a seleção.
 
-### Linhas 536 a 537
+### Linhas 484 a 485
 
 ```python
         elif escolhidos:
@@ -1992,7 +1828,7 @@ Desenha um chip por canal, quebrando a linha quando não cabe, e atualiza a sele
 
 Sem a lista carregada, mostra quantos estão escolhidos.
 
-### Linhas 538 a 539
+### Linhas 486 a 487
 
 ```python
         f.texto(x, y + 4, "Seu ID de membro no Slack (para saber quando te marcam)")
@@ -2001,7 +1837,7 @@ Sem a lista carregada, mostra quantos estão escolhidos.
 
 Campo do id de membro.
 
-### Linhas 540 a 541
+### Linhas 488 a 489
 
 ```python
         con["incluir_dms"] = f.alternar(id_ + "dms", x + 450, y + 30, con.get("incluir_dms", False),
@@ -2010,7 +1846,7 @@ Campo do id de membro.
 
 Interruptor de ler DMs e grupos.
 
-### Linha 542
+### Linha 490
 
 ```python
         return y + 76
@@ -2018,7 +1854,7 @@ Interruptor de ler DMs e grupos.
 
 Devolve.
 
-### Linha 544
+### Linha 492
 
 ```python
     def _chaves_clickup(self, id_, emp, con, x, y):
@@ -2026,7 +1862,7 @@ Devolve.
 
 Seção do ClickUp.
 
-### Linhas 545 a 547
+### Linhas 493 a 495
 
 ```python
         f = self.form
@@ -2036,7 +1872,7 @@ Seção do ClickUp.
 
 Instruções.
 
-### Linha 548
+### Linha 496
 
 ```python
         token = self._segredo(id_, con, "token", x, y, 700, "Token pessoal do ClickUp", "pk_...")
@@ -2044,7 +1880,7 @@ Instruções.
 
 Campo do token.
 
-### Linhas 549 a 556
+### Linhas 497 a 504
 
 ```python
         if f.botao(id_ + "con", x + 710, y + 22, 180, "Conectar"):
@@ -2059,7 +1895,7 @@ Campo do token.
 
 Conectar: se houver um workspace só, escolhe sozinho; se houver vários, pede para escolher.
 
-### Linha 557
+### Linha 505
 
 ```python
         y = f.status(x, y + 66, self.mensagens.get(id_ + "con"))
@@ -2067,7 +1903,7 @@ Conectar: se houver um workspace só, escolhe sozinho; se houver vários, pede p
 
 Mensagem.
 
-### Linhas 558 a 561
+### Linhas 506 a 509
 
 ```python
         lista = self.dados.get(id_ + "ws", [])
@@ -2078,7 +1914,7 @@ Mensagem.
 
 Botões dos workspaces, se houver mais de um.
 
-### Linhas 562 a 563
+### Linhas 510 a 511
 
 ```python
         f.texto(x, y + 4, f"Workspace escolhido: {con.get('equipe_id') or 'nenhum'}", CINZA)
@@ -2087,7 +1923,7 @@ Botões dos workspaces, se houver mais de um.
 
 Workspace escolhido.
 
-### Linha 565
+### Linha 513
 
 ```python
     def _chaves_claude(self, x, y):
@@ -2095,7 +1931,7 @@ Workspace escolhido.
 
 Seção do Claude.
 
-### Linha 566
+### Linha 514
 
 ```python
         """Chave do Claude para o resumo dos e-mails com IA."""
@@ -2103,7 +1939,7 @@ Seção do Claude.
 
 Docstring.
 
-### Linhas 567 a 571
+### Linhas 515 a 519
 
 ```python
         f = self.form
@@ -2115,7 +1951,7 @@ Docstring.
 
 Título e explicação (incluindo o aviso de privacidade).
 
-### Linhas 572 a 573
+### Linhas 520 a 521
 
 ```python
         if f.botao("claudeguia", x, y + 6, 260, "Abrir console.anthropic.com"):
@@ -2124,7 +1960,7 @@ Título e explicação (incluindo o aviso de privacidade).
 
 Abrir o console da Anthropic.
 
-### Linhas 574 a 577
+### Linhas 522 a 525
 
 ```python
         y += 52
@@ -2135,7 +1971,7 @@ Abrir o console da Anthropic.
 
 Campo da chave.
 
-### Linhas 578 a 580
+### Linhas 526 a 528
 
 ```python
         if f.botao("claudetest", x + 720, y + 22, 170, "Testar"):
@@ -2145,7 +1981,7 @@ Campo da chave.
 
 Testar a chave com o modelo escolhido.
 
-### Linha 581
+### Linha 529
 
 ```python
         y = f.status(x, y + 64, self.mensagens.get("claudetest"))
@@ -2153,7 +1989,7 @@ Testar a chave com o modelo escolhido.
 
 Mensagem.
 
-### Linhas 582 a 584
+### Linhas 530 a 532
 
 ```python
         f.texto(x, y + 6, "Modelo")
@@ -2163,7 +1999,7 @@ Mensagem.
 
 Escolha do modelo.
 
-### Linha 585
+### Linha 533
 
 ```python
         return y + 50
@@ -2171,66 +2007,7 @@ Escolha do modelo.
 
 Devolve.
 
-### Linha 587
-
-```python
-    def _chaves_zoom(self, id_, emp, con, x, y):
-```
-
-Seção do Zoom.
-
-### Linhas 588 a 593
-
-```python
-        f = self.form
-        y = f.paragrafo(x, y, "No Zoom: marketplace.zoom.us > Develop > Build App > Server-to-Server OAuth. Dê um nome, "
-                              "em Scopes adicione meeting:read:list_meetings:admin, ative o app e copie Account ID, "
-                              "Client ID e Client Secret. Pode precisar do admin da conta Zoom.", LARGURA)
-        if f.botao(id_ + "guia", x, y + 6, 260, "Abrir Zoom Marketplace"):
-            webbrowser.open("https://marketplace.zoom.us/develop/create")
-```
-
-Instruções e botão para o Marketplace.
-
-### Linhas 594 a 598
-
-```python
-        y += 54
-        f.texto(x, y, "Account ID")
-        con["account_id"] = f.campo(id_ + "acc", x, y + 22, 430, con.get("account_id", ""))
-        f.texto(x + 460, y, "Client ID")
-        con["client_id"] = f.campo(id_ + "cid", x + 460, y + 22, 430, con.get("client_id", ""))
-```
-
-Account ID e Client ID (não são secretos, ficam no YAML).
-
-### Linhas 599 a 600
-
-```python
-        y += 70
-        self._segredo(id_, con, "client_secret", x, y, 500, "Client Secret", "")
-```
-
-Client Secret (secreto, vai para o `.env`).
-
-### Linhas 601 a 602
-
-```python
-        f.texto(x + 580, y, "Seu e-mail no Zoom")
-        con["email"] = f.campo(id_ + "mail", x + 580, y + 22, 310, con.get("email", ""), dica="felipe@...")
-```
-
-E-mail no Zoom.
-
-### Linha 603
-
-```python
-        return y + 72
-```
-
-Devolve.
-
-### Linha 605
+### Linha 535
 
 ```python
     def _chaves_gmail(self, id_, emp, con, x, y):
@@ -2238,7 +2015,7 @@ Devolve.
 
 Seção do Gmail.
 
-### Linhas 606 a 611
+### Linhas 536 a 541
 
 ```python
         f = self.form
@@ -2251,7 +2028,7 @@ Seção do Gmail.
 
 Se esta conta não tem arquivo de credenciais e outra conta já tem, reaproveita o mesmo (um app do Google serve para várias contas).
 
-### Linhas 612 a 616
+### Linhas 542 a 546
 
 ```python
         y = f.paragrafo(x, y, "No Google Cloud: crie um projeto, ative Gmail API e Calendar API, configure a tela de "
@@ -2263,7 +2040,7 @@ Se esta conta não tem arquivo de credenciais e outra conta já tem, reaproveita
 
 Instruções e botão para o Google Cloud.
 
-### Linhas 617 a 619
+### Linhas 547 a 549
 
 ```python
         y += 54
@@ -2273,7 +2050,7 @@ Instruções e botão para o Google Cloud.
 
 Campo do arquivo de credenciais.
 
-### Linhas 620 a 625
+### Linhas 550 a 555
 
 ```python
         if f.botao(id_ + "proc", x + 570, y + 22, 150, "Procurar..."):
@@ -2286,7 +2063,7 @@ Campo do arquivo de credenciais.
 
 Procurar: abre a janela do sistema, copia o arquivo para `tokens/` (fora do GitHub) e grava o caminho relativo com barras normais.
 
-### Linha 626
+### Linha 556
 
 ```python
         conta = config.TOKENS / f"google-{con.get('conta', 'padrao')}.json"
@@ -2294,7 +2071,7 @@ Procurar: abre a janela do sistema, copia o arquivo para `tokens/` (fora do GitH
 
 Arquivo do login desta conta.
 
-### Linhas 627 a 633
+### Linhas 557 a 563
 
 ```python
         if f.botao(id_ + "login", x + 730, y + 22, 160, "Fazer login"):
@@ -2308,7 +2085,7 @@ Arquivo do login desta conta.
 
 Fazer login: em segundo plano, cria o conector e chama `login()` (abre o navegador); grava o e-mail da conta.
 
-### Linha 634
+### Linha 564
 
 ```python
         y = f.status(x, y + 66, self.mensagens.get(id_ + "login"))
@@ -2316,7 +2093,7 @@ Fazer login: em segundo plano, cria o conector e chama `login()` (abre o navegad
 
 Mensagem.
 
-### Linhas 635 a 638
+### Linhas 565 a 568
 
 ```python
         if conta.exists():
@@ -2327,7 +2104,7 @@ Mensagem.
 
 Mostra se está conectado e como quem.
 
-### Linhas 639 a 641
+### Linhas 569 a 571
 
 ```python
         y += 34
@@ -2337,7 +2114,7 @@ Mostra se está conectado e como quem.
 
 Interruptores de agenda e resumo com IA.
 
-### Linha 642
+### Linha 572
 
 ```python
         return y + 40
@@ -2345,174 +2122,7 @@ Interruptores de agenda e resumo com IA.
 
 Devolve.
 
-### Linha 644
-
-```python
-    def _chaves_microsoft(self, id_, emp, con, x, y):
-```
-
-Seção da Microsoft.
-
-### Linhas 645 a 651
-
-```python
-        f = self.form
-        y = f.paragrafo(x, y, "No portal do Azure: Entra ID > Registros de aplicativo > Novo registro. Em Autenticação, "
-                              "ligue Permitir fluxos de clientes públicos. Em Permissões, adicione (delegadas) User.Read, "
-                              "Mail.Read, Calendars.ReadWrite, Chat.Read, ChatMessage.Send, People.Read e "
-                              "User.ReadBasic.All. Pode precisar do TI da empresa.", LARGURA)
-        if f.botao(id_ + "guia", x, y + 6, 240, "Abrir portal Azure"):
-            webbrowser.open("https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade")
-```
-
-Instruções e botão para o portal do Azure.
-
-### Linhas 652 a 656
-
-```python
-        y += 54
-        f.texto(x, y, "ID do aplicativo (cliente)")
-        con["client_id"] = f.campo(id_ + "cid", x, y + 22, 430, con.get("client_id", ""), dica="0000-...")
-        f.texto(x + 460, y, "ID do diretório (locatário)")
-        con["tenant"] = f.campo(id_ + "ten", x + 460, y + 22, 430, con.get("tenant", "organizations"), dica="organizations")
-```
-
-Client ID e tenant.
-
-### Linhas 657 a 665
-
-```python
-        y += 70
-        if f.botao(id_ + "login", x, y, 200, "Fazer login"):
-            def entrar(e=emp, c=con, k=id_):
-                from ..connectors.microsoft import MicrosoftConector
-                MicrosoftConector(e["nome"], c, self._cfg_pronto()).login(
-                    mostrar_codigo=lambda site, codigo: self.codigos.__setitem__(k, (site, codigo)))
-                self.codigos.pop(k, None)
-                return "login feito!"
-            self.rodar(id_ + "login", entrar, aguarde="gerando o código...")
-```
-
-Fazer login: a função de mostrar o código guarda site e código para a tela exibir; quando termina, apaga o código.
-
-### Linha 666
-
-```python
-        y = f.status(x + 214, y + 10, self.mensagens.get(id_ + "login"))
-```
-
-Mensagem.
-
-### Linhas 667 a 675
-
-```python
-        if id_ in self.codigos:
-            site, codigo = self.codigos[id_]
-            y = f.paragrafo(x, y + 6, f"Abra {site} e digite o código:", LARGURA, BRANCO)
-            f.texto(x, y + 4, codigo, AMARELO, 5)
-            if f.botao(id_ + "abrir", x + 420, y, 160, "Abrir site"):
-                webbrowser.open(site)
-            if f.botao(id_ + "copiar", x + 590, y, 180, "Copiar código"):
-                copiar(codigo)
-            y += 54
-```
-
-Se há um código, mostra grande com os botões Abrir site e Copiar código.
-
-### Linhas 676 a 678
-
-```python
-        from ..connectors.microsoft import slug
-        conectado = (config.TOKENS / f"ms-{slug(emp['nome'])}.json").exists()   # login salvo
-        f.texto(x, y + 6, "Conectado" if conectado else "Ainda não conectado", VERDE if conectado else AMARELO)
-```
-
-Mostra se já existe o arquivo de login.
-
-### Linha 679
-
-```python
-        return y + 40
-```
-
-Devolve.
-
-### Linha 681
-
-```python
-    def aba_reunioes(self, x, y):
-```
-
-Aba Reuniões.
-
-### Linhas 682 a 685
-
-```python
-        f, r = self.form, self.cfg["reunioes"]
-        y = f.secao(x, y, "Agendador de reuniões (Outlook + Teams)", LARGURA)
-        y = f.paragrafo(x, y, "Usa a empresa com 'Agendador de reuniões' marcado na aba Empresas. Quando alguém pede "
-                              "reunião no Teams, ele mostra os horários livres para vocês dois.", LARGURA) + 10
-```
-
-Título e explicação.
-
-### Linhas 686 a 689
-
-```python
-        f.texto(x, y + 10, "Duração padrão")
-        r["duracao_padrao"] = f.numero("dur", x + 360, y, int(r["duracao_padrao"]), 15, 240, 15, "{} min")
-        f.texto(x, y + 60, "Quantos dias úteis olhar")
-        r["dias_para_frente"] = f.numero("dias", x + 360, y + 50, int(r["dias_para_frente"]), 1, 10, 1, "{} dias")
-```
-
-Duração padrão (15 a 240 minutos, de 15 em 15) e quantos dias olhar (1 a 10).
-
-### Linhas 690 a 693
-
-```python
-        y += 110
-        r["responder_no_teams"] = f.alternar("resp", x, y, r["responder_no_teams"],
-                                             "Responder sozinho no chat do Teams com os horários livres")
-        y += 46
-```
-
-Resposta automática no Teams.
-
-### Linha 694
-
-```python
-        f.texto(x, y, "Palavras que indicam pedido de reunião (separadas por vírgula)")
-```
-
-Título das palavras.
-
-### Linhas 695 a 697
-
-```python
-        # o texto digitado fica guardado como está (com vírgulas e espaços); a lista é derivada dele
-        texto = self.dados.setdefault("palavras", ", ".join(r["palavras"]))
-        self.dados["palavras"] = f.campo("palavras", x, y + 22, LARGURA, texto)
-```
-
-O comentário explica: o texto digitado fica guardado como está, para o campo não "pular" enquanto você digita vírgulas e espaços.
-
-### Linha 698
-
-```python
-        r["palavras"] = [p.strip() for p in self.dados["palavras"].split(",") if p.strip()] or r["palavras"]
-```
-
-A lista é derivada do texto: separa nas vírgulas e tira espaços. Se ficar vazia, mantém a anterior.
-
-### Linha 699
-
-```python
-        return y + 70
-```
-
-Devolve.
-
-### Linha 702
+### Linha 574
 
 ```python
 def escolher_arquivo():
@@ -2520,7 +2130,7 @@ def escolher_arquivo():
 
 Abre a janela do sistema para escolher um arquivo.
 
-### Linha 703
+### Linha 575
 
 ```python
     """Janela do sistema para escolher o .json do Google."""
@@ -2528,7 +2138,7 @@ Abre a janela do sistema para escolher um arquivo.
 
 Docstring.
 
-### Linhas 704 a 706
+### Linhas 576 a 578
 
 ```python
     try:
@@ -2538,7 +2148,7 @@ Docstring.
 
 Usa o `tkinter` e o diálogo de arquivos.
 
-### Linhas 707 a 709
+### Linhas 579 a 581
 
 ```python
         raiz = tkinter.Tk()
@@ -2548,7 +2158,7 @@ Usa o `tkinter` e o diálogo de arquivos.
 
 Cria uma janela escondida e deixa o diálogo por cima de tudo.
 
-### Linhas 710 a 711
+### Linhas 582 a 583
 
 ```python
         caminho = filedialog.askopenfilename(title="Arquivo de credenciais do Google",
@@ -2557,7 +2167,7 @@ Cria uma janela escondida e deixa o diálogo por cima de tudo.
 
 Abre o diálogo filtrando arquivos JSON.
 
-### Linhas 712 a 713
+### Linhas 584 a 585
 
 ```python
         raiz.destroy()
@@ -2566,7 +2176,7 @@ Abre o diálogo filtrando arquivos JSON.
 
 Fecha a janela escondida e devolve o caminho.
 
-### Linhas 714 a 715
+### Linhas 586 a 587
 
 ```python
     except Exception:

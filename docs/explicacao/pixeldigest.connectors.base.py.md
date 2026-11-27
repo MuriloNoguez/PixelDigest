@@ -196,11 +196,11 @@ Método que cada filha precisa implementar. Na base, lança `NotImplementedError
 
 ```python
     def precisa_login(self):
-        """Conectores com OAuth (Google, Microsoft) respondem True quando falta o login."""
+        """Conectores com OAuth (Google) respondem True quando falta o login."""
         return False
 ```
 
-Por padrão, não precisa de login. Google e Microsoft sobrescrevem este método.
+Por padrão, não precisa de login. O conector do Google sobrescreve este método.
 
 ### Linhas 56 a 57
 

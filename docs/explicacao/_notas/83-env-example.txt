@@ -9,20 +9,16 @@ URL do webhook do Discord (o canal onde as notificações aparecem).
 @7
 Tópico do ntfy das notificações no celular. Funciona como senha: quem sabe o nome lê as mensagens.
 @8
-Tópico do ntfy do alarme do celular (o MacroDroid publica aqui e o PC escuta).
-@9
 Servidor do ntfy (o público, por padrão).
-@10
+@9
 Token do ntfy, só para servidores com senha. Vazio no ntfy.sh.
-@12
+@11
 Comentário da seção.
-@13
+@12
 Chave da API do Claude, para o resumo dos e-mails. Sem ela, o resumo é feito sem IA.
-@15
+@14
 Comentário: o nome das variáveis dos serviços é montado pela tela a partir da empresa e do serviço.
-@16
+@15
 Token de usuário do Slack.
-@17
+@16
 Token pessoal do ClickUp.
-@18
-Client Secret do app Server-to-Server do Zoom.

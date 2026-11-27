@@ -3,7 +3,7 @@
 Rodar: .venv\\Scripts\\python -m pytest -q
 """
 import json
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -12,10 +12,8 @@ import pytest
 from pixeldigest import config, digest, net
 from pixeldigest.connectors import weather
 from pixeldigest.connectors.clickup import ClickUpConector
-from pixeldigest.connectors.microsoft import MicrosoftConector, espalhar, texto_puro
 from pixeldigest.connectors.slack import SlackConector
-from pixeldigest.meetings import eh_pedido, interpretar, janelas
-from pixeldigest.models import ALTA, NORMAL, URGENTE, Horario, Item
+from pixeldigest.models import ALTA, NORMAL, URGENTE, Item
 from pixeldigest.notify import Notificador
 
 FUSO = ZoneInfo("America/Sao_Paulo")
@@ -147,81 +145,6 @@ def test_clickup_atrasada_vira_urgente(cfg):
     itens = con.coletar()
     assert [(i.titulo, i.prioridade) for i in itens] == [("Atrasada", URGENTE), ("Amanhã", ALTA)]
     assert itens[0].detalhe == "ATRASADA"
-
-
-# ---------- Microsoft / agendador ----------
-def test_texto_puro_do_teams():
-    assert texto_puro("<p>Oi &amp; tudo <b>bem</b>?</p>") == "Oi & tudo bem ?"
-
-
-def test_find_meeting_times(cfg, monkeypatch):
-    con = MicrosoftConector("Outra Empresa", {"client_id_env": "T_MS"}, cfg)
-    monkeypatch.setattr(con, "_token", lambda: "token")
-    enviado = {}
-
-    def responder(req):
-        enviado.update(json.loads(req.content))
-        return httpx.Response(200, json={"meetingTimeSuggestions": [
-            {"confidence": 100, "meetingTimeSlot": {"start": {"dateTime": "2026-11-09T10:00:00.0000000"},
-                                                    "end": {"dateTime": "2026-11-09T10:30:00.0000000"}}},
-            {"confidence": 100, "meetingTimeSlot": {"start": {"dateTime": "2026-11-09T10:30:00.0000000"},
-                                                    "end": {"dateTime": "2026-11-09T11:00:00.0000000"}}},
-            {"confidence": 90, "meetingTimeSlot": {"start": {"dateTime": "2026-11-10T14:00:00.0000000"},
-                                                   "end": {"dateTime": "2026-11-10T14:30:00.0000000"}}},
-        ]})
-    con.client = cliente({"findMeetingTimes": responder})
-    jan = [(datetime(2026, 11, 9, 9, tzinfo=FUSO), datetime(2026, 11, 9, 18, tzinfo=FUSO))]
-    hs = con.horarios_livres("ana@empresa.com", 30, jan, maximo=2)
-    assert enviado["meetingDuration"] == "PT30M"
-    assert enviado["attendees"][0]["emailAddress"]["address"] == "ana@empresa.com"
-    # espalha: um horário por dia antes de repetir o mesmo dia
-    assert [h.inicio.strftime("%d %H:%M") for h in hs] == ["09 10:00", "10 14:00"]
-
-
-def test_find_meeting_times_sem_horario(cfg, monkeypatch):
-    con = MicrosoftConector("Outra Empresa", {"client_id_env": "T_MS"}, cfg)
-    monkeypatch.setattr(con, "_token", lambda: "token")
-    con.client = cliente({"findMeetingTimes": httpx.Response(200, json={
-        "meetingTimeSuggestions": [], "emptySuggestionsReason": "AttendeesUnavailable"})})
-    with pytest.raises(net.ApiError, match="AttendeesUnavailable"):
-        con.horarios_livres("ana@empresa.com", 30, [])
-
-
-def test_reconhece_pedido_de_reuniao():
-    p = ["reunião", "call", "conversar", "alinhar"]
-    assert eh_pedido("Podemos marcar uma reunião essa semana?", p)
-    assert eh_pedido("bora fazer uma call amanhã", p)
-    assert not eh_pedido("a reunião de ontem foi ótima", p)
-    assert not eh_pedido("ok, obrigado!", p)
-
-
-@pytest.mark.parametrize("comando, esperado", [
-    ("reunião com Ana amanhã 45min sobre orçamento", ("Ana", date(2026, 11, 7), None, 45, "orçamento")),
-    ("call com João Pedro na sexta-feira 1h", ("João Pedro", date(2026, 11, 13), None, 60, "Reunião com João Pedro")),
-    ("reuniao com Beatriz 12/11 às 14h", ("Beatriz", date(2026, 11, 12), time(14), 30, "Reunião com Beatriz")),
-    ("marcar reunião com Lucas hoje", ("Lucas", date(2026, 11, 6), None, 30, "Reunião com Lucas")),
-])
-def test_interpreta_comando(comando, esperado):
-    r = interpretar(comando, date(2026, 11, 6))       # 06/11/2026 é uma sexta-feira
-    assert (r["pessoa"], r["dia"], r["hora"], r["duracao"], r["assunto"]) == esperado
-
-
-def test_comando_que_nao_e_reuniao():
-    assert interpretar("oi tudo bem", date(2026, 11, 6)) is None
-
-
-def test_janelas_pulam_fim_de_semana_e_respeitam_agora(cfg):
-    sexta_16h = datetime(2026, 11, 6, 16, 10, tzinfo=FUSO)
-    jan = janelas(cfg, FUSO, sexta_16h, dias=2)
-    assert jan[0][0] == datetime(2026, 11, 6, 17, 0, tzinfo=FUSO)    # 16:10 + 30 min, arredondado
-    assert jan[1][0].date() == date(2026, 11, 9)                        # pula sábado e domingo
-
-
-def test_espalhar_prefere_dias_diferentes():
-    base = datetime(2026, 11, 9, 10, tzinfo=FUSO)
-    hs = [Horario(base + timedelta(minutes=30 * i), base + timedelta(minutes=30 * i + 30)) for i in range(4)]
-    hs.append(Horario(base + timedelta(days=1), base + timedelta(days=1, minutes=30)))
-    assert len({h.inicio.date() for h in espalhar(hs, 2)}) == 2
 
 
 # ---------- resumo e notificações ----------
@@ -438,7 +361,7 @@ def test_motor_so_busca_fonte_com_novidade(monkeypatch, tmp_path):
 def test_empresa_desligada_nao_monta_conectores(cfg):
     cfg["demo"] = False
     cfg["empresas"] = [{"nome": "Outra Empresa", "ativa": False, "cor": "#fff",
-                        "conectores": [{"tipo": "microsoft", "client_id": "x"}]}]
+                        "conectores": [{"tipo": "slack", "token_env": "T_SLACK"}]}]
     from pixeldigest import connectors
     conectores, erros = connectors.montar(cfg)
     assert conectores == [] and erros == []

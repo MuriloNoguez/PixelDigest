@@ -23,34 +23,30 @@ from ..config import ConfigError
 
 Importa o erro de configuração. Os dois pontos (`..`) sobem um nível: do pacote `connectors` para o pacote `pixeldigest`.
 
-### Linhas 6 a 11
+### Linhas 6 a 9
 
 ```python
 from .clickup import ClickUpConector
 from .demo import EMPRESAS_DEMO, DemoConector
 from .google import GmailConector
-from .microsoft import MicrosoftConector
 from .slack import SlackConector
-from .zoom import ZoomConector
 ```
 
 Importa a classe de cada conector e as empresas de exemplo da demonstração.
 
-### Linhas 13 a 19
+### Linhas 11 a 15
 
 ```python
 TIPOS = {
     "slack": SlackConector,
     "clickup": ClickUpConector,
     "gmail": GmailConector,
-    "microsoft": MicrosoftConector,   # Outlook + Teams
-    "zoom": ZoomConector,             # reuniões agendadas no Zoom
 }
 ```
 
 Dicionário que liga o nome do tipo (o que está no YAML) à classe que sabe falar com aquele serviço. Isso evita uma sequência enorme de `if tipo == ...`: basta procurar no dicionário.
 
-### Linha 22
+### Linha 18
 
 ```python
 def montar(cfg):
@@ -58,7 +54,7 @@ def montar(cfg):
 
 Função que monta os conectores.
 
-### Linhas 23 a 27
+### Linhas 19 a 23
 
 ```python
     """Devolve (conectores, erros). No modo demo, usa empresas inventadas.
@@ -70,7 +66,7 @@ Função que monta os conectores.
 
 Docstring: devolve os conectores e os erros. Um conector mal configurado vira um erro na lista, mas os outros continuam funcionando.
 
-### Linhas 28 a 30
+### Linhas 24 a 26
 
 ```python
     if cfg.get("demo"):
@@ -80,7 +76,7 @@ Docstring: devolve os conectores e os erros. Um conector mal configurado vira um
 
 No modo demonstração, troca as empresas pelas de exemplo e cria um `DemoConector` para cada serviço delas (comprehension com dois `for`). Não há erros possíveis, então devolve lista vazia de erros.
 
-### Linha 31
+### Linha 27
 
 ```python
     conectores, erros = [], []
@@ -88,7 +84,7 @@ No modo demonstração, troca as empresas pelas de exemplo e cria um `DemoConect
 
 Começa as duas listas.
 
-### Linhas 32 a 34
+### Linhas 28 a 30
 
 ```python
     for emp in cfg["empresas"]:
@@ -98,7 +94,7 @@ Começa as duas listas.
 
 Pula empresas desligadas. O `is False` só pula quando o valor é exatamente `False`; se a chave não existir, o padrão `True` mantém a empresa.
 
-### Linhas 35 a 37
+### Linhas 31 a 33
 
 ```python
         for con in emp["conectores"]:
@@ -108,7 +104,7 @@ Pula empresas desligadas. O `is False` só pula quando o valor é exatamente `Fa
 
 Para cada serviço da empresa, procura a classe no dicionário `TIPOS` e cria o objeto com o nome da empresa, as opções do serviço e a configuração inteira.
 
-### Linhas 38 a 39
+### Linhas 34 a 35
 
 ```python
             except ConfigError as exc:
@@ -117,7 +113,7 @@ Para cada serviço da empresa, procura a classe no dicionário `TIPOS` e cria o 
 
 Se o construtor do conector lançar `ConfigError` (ex.: falta o token), guarda o erro com empresa e tipo, e segue para o próximo.
 
-### Linha 40
+### Linha 36
 
 ```python
     return conectores, erros

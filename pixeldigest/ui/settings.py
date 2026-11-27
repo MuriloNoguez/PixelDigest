@@ -1,6 +1,6 @@
 """Tela de Configurações: tudo o que o programa precisa, sem editar arquivo nenhum.
 
-Abas: Início, Clima, Horários, Notificações, Empresas, Chaves de API, Reuniões.
+Abas: Início, Clima, Horários, Notificações, Empresas e Chaves de API.
 
 A tela trabalha numa CÓPIA da configuração (self.cfg) e das chaves (self.chaves).
 Nada é gravado até clicar em "Salvar e aplicar": aí config.salvar() escreve o
@@ -24,15 +24,14 @@ from .. import assistente, config, net
 from ..config import nome_segredo
 from ..connectors import weather
 from . import font
-from .widgets import AMARELO, BRANCO, CINZA, PALETA, VERDE, VERMELHO, Form, copiar
+from .widgets import AMARELO, BRANCO, CINZA, PALETA, VERDE, VERMELHO, Form
 
-ABAS = ["Início", "Clima", "Horários", "Notificações", "Empresas", "Chaves de API", "Reuniões"]
+ABAS = ["Início", "Clima", "Horários", "Notificações", "Empresas", "Chaves de API"]
 FUSOS = [("America/Sao_Paulo", "Brasília"), ("America/Manaus", "Manaus"), ("America/Cuiaba", "Cuiabá"),
          ("America/Fortaleza", "Fortaleza"), ("America/Recife", "Recife"), ("America/Bahia", "Salvador"),
          ("America/Belem", "Belém"), ("America/Rio_Branco", "Rio Branco"), ("America/Noronha", "Noronha")]
-SERVICOS = [("slack", "Slack"), ("clickup", "ClickUp"), ("gmail", "Gmail + Agenda"), ("zoom", "Zoom (reuniões)"),
-            ("microsoft", "Outlook + Teams")]
-GLOBAIS = ["DISCORD_WEBHOOK_URL", "NTFY_TOPIC", "NTFY_TOPIC_ALARME", "NTFY_SERVER", "NTFY_TOKEN", "ANTHROPIC_API_KEY"]
+SERVICOS = [("slack", "Slack"), ("clickup", "ClickUp"), ("gmail", "Gmail + Agenda")]
+GLOBAIS = ["DISCORD_WEBHOOK_URL", "NTFY_TOPIC", "NTFY_SERVER", "NTFY_TOKEN", "ANTHROPIC_API_KEY"]
 LARGURA = 900          # largura útil do conteúdo
 
 
@@ -45,10 +44,6 @@ def servico_novo(tipo, empresa):
         base.update(token_env=nome_segredo(empresa, "clickup", "token"), equipe_id="")
     elif tipo == "gmail":
         base.update(credenciais="", conta=nome_segredo(empresa).lower()[3:], agenda=True, resumo_ia=True)
-    elif tipo == "zoom":
-        base.update(account_id="", client_id="", client_secret_env=nome_segredo(empresa, "zoom", "secret"), email="")
-    elif tipo == "microsoft":
-        base.update(client_id="", tenant="organizations", email=True, agenda=True, teams=True, agendador=False)
     return base
 
 
@@ -73,7 +68,6 @@ class TelaConfig:
         self.aba = 0
         self.mensagens = {}            # id do botão -> (texto, cor)
         self.dados = {}                # resultados guardados (canais do Slack, workspaces, endereços...)
-        self.codigos = {}              # login Microsoft: id -> (site, código)
         self.fila = queue.Queue()
         self.busca = ""
         self.confirmar_remover = None
@@ -82,13 +76,13 @@ class TelaConfig:
 
     # ---------- utilidades ----------
     def _migrar(self):
-        """Configs antigas guardavam campos comuns (ID, tenant, arquivo) no .env.
+        """Configs antigas guardavam campos comuns (ID, arquivo) no .env.
 
         A tela edita esses campos direto no config.yaml; só tokens continuam no .env.
         """
         for emp in self.cfg["empresas"]:
             for con in emp["conectores"]:
-                for campo in ("meu_id", "equipe_id", "credenciais", "client_id", "tenant"):
+                for campo in ("meu_id", "equipe_id", "credenciais"):
                     if f"{campo}_env" in con:
                         con[campo] = os.getenv(con.pop(f"{campo}_env"), "")
 
@@ -202,7 +196,7 @@ class TelaConfig:
         f.comecar(area, rolar=True)
         x, y = area.x + 10, area.y + 6
         desenhar_aba = [self.aba_inicio, self.aba_clima, self.aba_horarios, self.aba_notificacoes,
-                        self.aba_empresas, self.aba_chaves, self.aba_reunioes][self.aba]
+                        self.aba_empresas, self.aba_chaves][self.aba]
         fim = desenhar_aba(x, y)
         f.terminar(fim - area.y + 20)
         if f.altura > area.h:      # barrinha de rolagem
@@ -325,13 +319,7 @@ class TelaConfig:
         h["inicio_dia"] = f.hora("ini", x + 420, y, h["inicio_dia"])
         f.texto(x, y + 60, "Fim do expediente")
         h["fim_dia"] = f.hora("fim", x + 420, y + 50, h["fim_dia"])
-        y = f.secao(x, y + 110, "Horário de trabalho", LARGURA)
-        y = f.paragrafo(x, y, "O agendador só sugere reuniões dentro deste horário, de segunda a sexta.", LARGURA)
-        f.texto(x, y + 18, "Das")
-        h["expediente"][0] = f.hora("exp0", x + 60, y + 8, h["expediente"][0])
-        f.texto(x + 240, y + 18, "até")
-        h["expediente"][1] = f.hora("exp1", x + 300, y + 8, h["expediente"][1])
-        return y + 60
+        return y + 110
 
     def aba_notificacoes(self, x, y):
         f, n, ch = self.form, self.cfg["notificacoes"], self.chaves
@@ -357,38 +345,6 @@ class TelaConfig:
             if ch["NTFY_TOPIC"]:
                 lado = f.qrcode(x + 640, topo, f"{ch['NTFY_SERVER'].rstrip('/')}/{ch['NTFY_TOPIC']}", 5) or 0
                 y = max(y, topo + lado + 10)
-        y = f.secao(x, y + 10, "Alarme do celular", LARGURA)
-        n["ouvir_alarme"] = f.alternar("nalarm", x, y, n["ouvir_alarme"], "Mostrar na tela quando o alarme do celular tocar")
-        y += 40
-        if n["ouvir_alarme"]:
-            if not ch["NTFY_TOPIC_ALARME"]:
-                ch["NTFY_TOPIC_ALARME"] = assistente.novo_topico("pixeldigest-alarme")
-            url = assistente.endereco_alarme(ch["NTFY_SERVER"], ch["NTFY_TOPIC_ALARME"])
-            topo = y
-            y = f.paragrafo(x, y, "No celular, abra o MacroDroid e crie uma macro:", 600, BRANCO)
-            y = f.paragrafo(x, y, "1. Gatilho: Notificação recebida, app Relógio, texto contém \"Alarme\".", 600)
-            y = f.paragrafo(x, y, "2. Ação: Requisição HTTP (GET ou POST, tanto faz) no endereço abaixo. "
-                                  "Para não digitar errado, aponte a câmera para o QR code, copie e cole.", 600)
-            y = f.paragrafo(x, y + 4, url, 600, AMARELO, 1)
-            if f.botao("copiaalarm", x, y + 8, 170, "Copiar endereço"):
-                copiar(url)
-                self.mensagens["testalarm"] = ("endereço copiado", VERDE)
-            if f.botao("testalarm", x + 180, y + 8, 200, "Testar alarme agora"):
-                self.rodar("testalarm", assistente.testar_ntfy, ch["NTFY_SERVER"], ch["NTFY_TOPIC_ALARME"],
-                           ch["NTFY_TOKEN"], "Alarme", "Teste do alarme",
-                           depois=lambda r: "enviado pelo PC! Se já salvou, o despertador aparece na tela")
-            if f.botao("chegou", x, y + 50, 380, "Ver o que chegou do celular"):
-                self.rodar("testalarm", assistente.ultimas_mensagens, ch["NTFY_SERVER"], ch["NTFY_TOPIC_ALARME"],
-                           ch["NTFY_TOKEN"], aguarde="consultando o ntfy...")
-            ouvinte = getattr(self.app.motor, "alarme", None)
-            if ouvinte is not None and getattr(ouvinte, "conectado", False):
-                estado = "O PC está escutando o celular agora." + (f" Último alarme: {ouvinte.ultima[0]}" if ouvinte.ultima else "")
-                f.texto(x, y + 96, estado, VERDE, 1)
-            else:
-                f.texto(x, y + 96, "O PC ainda não está escutando (salve as configurações).", AMARELO, 1)
-            y = f.status(x, y + 122, self.mensagens.get("testalarm"))
-            lado = f.qrcode(x + 640, topo, url, 3) or 0
-            y = max(y, topo + lado + 10)
         y = f.secao(x, y + 10, "Avançado (opcional)", LARGURA)
         f.texto(x, y, "Servidor ntfy")
         ch["NTFY_SERVER"] = f.campo("ntfysrv", x, y + 22, 420, ch["NTFY_SERVER"])
@@ -431,14 +387,6 @@ class TelaConfig:
                 elif not marcado and tipo in ligados:
                     emp["conectores"] = [c for c in emp["conectores"] if c["tipo"] != tipo]
             y += 38 * ((len(SERVICOS) + 2) // 3) + 8
-            ms = next((c for c in emp["conectores"] if c["tipo"] == "microsoft"), None)
-            if ms:
-                f.texto(x, y, "No Outlook + Teams, usar:")
-                y += 26
-                for k, (chave, rotulo) in enumerate([("email", "E-mails"), ("agenda", "Agenda"), ("teams", "Chats do Teams"),
-                                                     ("agendador", "Agendador de reuniões")]):
-                    ms[chave], _ = f.chip(f"emp{i}ms{chave}", x + (k % 2) * 300, y + (k // 2) * 38, rotulo, ms.get(chave, True))
-                y += 84
             rotulo = "Clique de novo para confirmar" if self.confirmar_remover == i else "Remover empresa"
             if f.botao(f"emp{i}rem", x, y, 300, rotulo, VERMELHO):
                 if self.confirmar_remover == i:
@@ -584,24 +532,6 @@ class TelaConfig:
         self.cfg["ia"]["modelo"] = f.opcoes("modelo", x + 90, y, self.cfg["ia"]["modelo"], MODELOS, 260, 3)
         return y + 50
 
-    def _chaves_zoom(self, id_, emp, con, x, y):
-        f = self.form
-        y = f.paragrafo(x, y, "No Zoom: marketplace.zoom.us > Develop > Build App > Server-to-Server OAuth. Dê um nome, "
-                              "em Scopes adicione meeting:read:list_meetings:admin, ative o app e copie Account ID, "
-                              "Client ID e Client Secret. Pode precisar do admin da conta Zoom.", LARGURA)
-        if f.botao(id_ + "guia", x, y + 6, 260, "Abrir Zoom Marketplace"):
-            webbrowser.open("https://marketplace.zoom.us/develop/create")
-        y += 54
-        f.texto(x, y, "Account ID")
-        con["account_id"] = f.campo(id_ + "acc", x, y + 22, 430, con.get("account_id", ""))
-        f.texto(x + 460, y, "Client ID")
-        con["client_id"] = f.campo(id_ + "cid", x + 460, y + 22, 430, con.get("client_id", ""))
-        y += 70
-        self._segredo(id_, con, "client_secret", x, y, 500, "Client Secret", "")
-        f.texto(x + 580, y, "Seu e-mail no Zoom")
-        con["email"] = f.campo(id_ + "mail", x + 580, y + 22, 310, con.get("email", ""), dica="felipe@...")
-        return y + 72
-
     def _chaves_gmail(self, id_, emp, con, x, y):
         f = self.form
         if not con.get("credenciais"):          # outra conta já tem o arquivo? usa o mesmo
@@ -640,64 +570,6 @@ class TelaConfig:
         con["agenda"] = f.alternar(id_ + "agenda", x, y, con.get("agenda", True), "Incluir a Google Agenda")
         con["resumo_ia"] = f.alternar(id_ + "ia", x + 400, y, con.get("resumo_ia", True), "Resumir os e-mails com IA")
         return y + 40
-
-    def _chaves_microsoft(self, id_, emp, con, x, y):
-        f = self.form
-        y = f.paragrafo(x, y, "No portal do Azure: Entra ID > Registros de aplicativo > Novo registro. Em Autenticação, "
-                              "ligue Permitir fluxos de clientes públicos. Em Permissões, adicione (delegadas) User.Read, "
-                              "Mail.Read, Calendars.ReadWrite, Chat.Read, ChatMessage.Send, People.Read e "
-                              "User.ReadBasic.All. Pode precisar do TI da empresa.", LARGURA)
-        if f.botao(id_ + "guia", x, y + 6, 240, "Abrir portal Azure"):
-            webbrowser.open("https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade")
-        y += 54
-        f.texto(x, y, "ID do aplicativo (cliente)")
-        con["client_id"] = f.campo(id_ + "cid", x, y + 22, 430, con.get("client_id", ""), dica="0000-...")
-        f.texto(x + 460, y, "ID do diretório (locatário)")
-        con["tenant"] = f.campo(id_ + "ten", x + 460, y + 22, 430, con.get("tenant", "organizations"), dica="organizations")
-        y += 70
-        if f.botao(id_ + "login", x, y, 200, "Fazer login"):
-            def entrar(e=emp, c=con, k=id_):
-                from ..connectors.microsoft import MicrosoftConector
-                MicrosoftConector(e["nome"], c, self._cfg_pronto()).login(
-                    mostrar_codigo=lambda site, codigo: self.codigos.__setitem__(k, (site, codigo)))
-                self.codigos.pop(k, None)
-                return "login feito!"
-            self.rodar(id_ + "login", entrar, aguarde="gerando o código...")
-        y = f.status(x + 214, y + 10, self.mensagens.get(id_ + "login"))
-        if id_ in self.codigos:
-            site, codigo = self.codigos[id_]
-            y = f.paragrafo(x, y + 6, f"Abra {site} e digite o código:", LARGURA, BRANCO)
-            f.texto(x, y + 4, codigo, AMARELO, 5)
-            if f.botao(id_ + "abrir", x + 420, y, 160, "Abrir site"):
-                webbrowser.open(site)
-            if f.botao(id_ + "copiar", x + 590, y, 180, "Copiar código"):
-                copiar(codigo)
-            y += 54
-        from ..connectors.microsoft import slug
-        conectado = (config.TOKENS / f"ms-{slug(emp['nome'])}.json").exists()   # login salvo
-        f.texto(x, y + 6, "Conectado" if conectado else "Ainda não conectado", VERDE if conectado else AMARELO)
-        return y + 40
-
-    def aba_reunioes(self, x, y):
-        f, r = self.form, self.cfg["reunioes"]
-        y = f.secao(x, y, "Agendador de reuniões (Outlook + Teams)", LARGURA)
-        y = f.paragrafo(x, y, "Usa a empresa com 'Agendador de reuniões' marcado na aba Empresas. Quando alguém pede "
-                              "reunião no Teams, ele mostra os horários livres para vocês dois.", LARGURA) + 10
-        f.texto(x, y + 10, "Duração padrão")
-        r["duracao_padrao"] = f.numero("dur", x + 360, y, int(r["duracao_padrao"]), 15, 240, 15, "{} min")
-        f.texto(x, y + 60, "Quantos dias úteis olhar")
-        r["dias_para_frente"] = f.numero("dias", x + 360, y + 50, int(r["dias_para_frente"]), 1, 10, 1, "{} dias")
-        y += 110
-        r["responder_no_teams"] = f.alternar("resp", x, y, r["responder_no_teams"],
-                                             "Responder sozinho no chat do Teams com os horários livres")
-        y += 46
-        f.texto(x, y, "Palavras que indicam pedido de reunião (separadas por vírgula)")
-        # o texto digitado fica guardado como está (com vírgulas e espaços); a lista é derivada dele
-        texto = self.dados.setdefault("palavras", ", ".join(r["palavras"]))
-        self.dados["palavras"] = f.campo("palavras", x, y + 22, LARGURA, texto)
-        r["palavras"] = [p.strip() for p in self.dados["palavras"].split(",") if p.strip()] or r["palavras"]
-        return y + 70
-
 
 def escolher_arquivo():
     """Janela do sistema para escolher o .json do Google."""

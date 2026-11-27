@@ -41,13 +41,6 @@ def area_de_transferencia():
             return ""
 
 
-def copiar(texto):
-    try:
-        pygame.scrap.put_text(texto)
-    except Exception:
-        pass
-
-
 class Form:
     def __init__(self, tela):
         self.tela = tela
@@ -205,15 +198,6 @@ class Form:
         bolinha = self.r(x + (28 if valor else 4), y + 4, 20, 20)
         pygame.draw.rect(self.tela, BRANCO, bolinha)
         self.texto(x + 64, y + 14 - font.altura() // 2, rotulo, BRANCO if valor else CINZA)
-        return valor
-
-    def numero(self, id_, x, y, valor, minimo, maximo, passo=1, formato="{}"):
-        if self.botao(id_ + ":-", x, y, 34, "-"):
-            valor = max(minimo, valor - passo)
-        self.texto(x + 46, y + 17 - font.altura() // 2, formato.format(valor))
-        larg = font.largura(formato.format(maximo)) + 24
-        if self.botao(id_ + ":+", x + 46 + larg, y, 34, "+"):
-            valor = min(maximo, valor + passo)
         return valor
 
     def hora(self, id_, x, y, valor, passo=15):

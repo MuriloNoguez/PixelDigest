@@ -22,221 +22,207 @@ Tenta pelo módulo `scrap` do pygame.
 Se falhar, usa o `tkinter` (vem com o Python): cria uma janela escondida, lê a área de transferência e fecha a janela.
 @40-41
 Se nada funcionar, devolve vazio.
-@44-48
-Copia um texto para a área de transferência; se não der, ignora.
-@51
+@44
 Classe do formulário.
-@52-53
+@45-46
 Guarda a superfície onde desenhar.
-@54
+@47
 Campo que está recebendo o teclado.
-@55
+@48
 Posição do clique deste quadro.
-@56-59
+@49-52
 Entradas de teclado acumuladas no quadro: texto digitado, quantas vezes apertou Backspace, texto colado e se apertou Tab.
-@60
+@53
 Ordem dos campos desenhados (para o Tab ir ao próximo).
-@61
+@54
 Campos secretos que o usuário pediu para ver.
-@62
+@55
 Rolagem atual.
-@63
+@56
 Área atual de desenho. O `*` desempacota a tupla do tamanho.
-@64-66
+@57-59
 Altura total do conteúdo, deslocamento da parte atual e altura visível (para limitar a rolagem).
-@67
+@60
 Indica se o clique deste quadro caiu num campo.
-@69
+@62
 Comentário: eventos.
-@70
+@63
 Recebe um evento do pygame.
-@71-72
+@64-65
 Clique com o botão esquerdo (1): guarda a posição.
-@73-74
+@66-67
 Rodinha do mouse: muda a rolagem em 40 pixels por passo, limitada entre 0 e o máximo (altura do conteúdo menos a visível).
-@75-76
+@68-69
 Texto digitado com algum campo em foco: acumula. O evento `TEXTINPUT` já entrega letras com acento.
-@77-85
+@70-78
 Teclas especiais com foco: Backspace conta uma letra a apagar; Ctrl+V cola (`ev.mod & KMOD_CTRL` confere se o Ctrl está apertado); Tab marca para ir ao próximo campo; Enter ou Esc tiram o foco.
-@87
+@80
 Começa uma parte da tela.
-@88-91
+@81-84
 Docstring: o que estiver fora da área fica cortado; com `rolar=True`, a parte acompanha a rolagem.
-@92-94
+@85-87
 Guarda a área, o deslocamento e limita o desenho à área com `set_clip`.
-@96
+@89
 Termina uma parte.
-@97
+@90
 Docstring.
-@98
+@91
 Libera o corte.
-@99-102
+@92-95
 Se foi informada a altura do conteúdo, guarda e corrige a rolagem para não passar do limite.
-@104
+@97
 Fim do quadro inteiro.
-@105
+@98
 Docstring.
-@106-108
+@99-101
 Se apertou Tab, passa o foco para o próximo campo (o `%` volta ao primeiro depois do último).
-@109-110
+@102-103
 Se clicou fora de qualquer campo, tira o foco.
-@111-114
+@104-107
 Limpa tudo o que vale só para um quadro.
-@116
+@109
 Comentário: utilidades.
-@117-119
+@110-112
 Cria um retângulo já descontando a rolagem.
-@121
+@114
 Diz se um retângulo foi clicado.
-@122-124
+@115-117
 Precisa ter clique, o clique estar dentro do retângulo e dentro da área visível. Depois apaga o clique, para que ele valha para um componente só.
-@125
+@118
 Não foi clicado.
-@127-129
+@120-122
 Diz se o mouse está sobre o retângulo (para o efeito de destaque).
-@131-132
+@124-125
 Escreve um texto descontando a rolagem.
-@134-137
+@127-130
 Escreve um texto centralizado num retângulo.
-@139-144
+@132-137
 Escreve um parágrafo quebrado em linhas e devolve o y logo abaixo, para o próximo componente começar ali.
-@146-150
+@139-143
 Título de seção em maiúsculas, com a fonte de fliperama, e uma linha embaixo.
-@152
+@145
 Comentário: componentes.
-@153
+@146
 Botão.
-@154
+@147
 A largura nunca é menor que o texto mais uma margem.
-@155
+@148
 Retângulo.
-@156
+@149
 Fica "aceso" com o mouse em cima.
-@157
+@150
 Fundo: a cor cheia quando aceso, ou a cor escurecida (cada componente dividido por 3).
-@158
+@151
 Borda.
-@159
+@152
 Texto escuro quando aceso, branco quando não.
-@160
+@153
 Devolve `True` se estiver ativo e foi clicado.
-@162
+@155
 Caixa de texto.
-@163
+@156
 Docstring.
-@164
+@157
 Valor nunca `None`.
-@165
+@158
 Registra o campo na ordem do Tab.
-@166-167
+@159-160
 Campo secreto deixa espaço para o botão "ver".
-@168-170
+@161-163
 Clicou no campo: ganha o foco.
-@171
+@164
 Está em foco?
-@172-175
+@165-168
 Em foco: aplica os Backspaces (apaga as últimas letras) e acrescenta o que foi digitado e colado.
-@176-177
+@169-170
 Fundo e borda (azul quando em foco).
-@178-179
+@171-172
 Vazio e sem foco: mostra a dica em cinza.
-@180-181
+@173-174
 Secreto e não revelado: mostra pontos e só os 4 últimos caracteres.
-@182-183
+@175-176
 Senão, o valor.
-@184
+@177
 Largura disponível para o texto.
-@185-186
+@178-179
 Digitando: mostra o fim do texto; parado: o começo.
-@187-189
+@180-182
 Desenha o texto centralizado na altura.
-@190-191
+@183-184
 Cursor piscando: a cada 450 ms alterna entre aparecer e sumir (`get_ticks` são os milissegundos desde o início).
-@192-195
+@185-188
 Campo secreto: botão "ver"/"ocultar". `^=` (ou exclusivo) põe o campo no conjunto se não estiver, ou tira se estiver.
-@196
+@189
 Devolve o valor atualizado.
-@198
+@191
 Interruptor liga/desliga.
-@199
+@192
 Docstring.
-@200-203
+@193-196
 Clicar no interruptor ou no texto inverte o valor.
-@204
+@197
 Fundo verde quando ligado.
-@205-206
+@198-199
 Bolinha branca à direita (ligado) ou à esquerda (desligado).
-@207
+@200
 Texto ao lado.
-@208
+@201
 Devolve.
-@210
-Seletor de número com "-" e "+".
-@211-212
-"-" diminui sem passar do mínimo.
-@213
-Mostra o número formatado.
-@214
-Espaço reservado para o maior número, para o "+" não pular de lugar.
-@215-216
-"+" aumenta sem passar do máximo.
-@217
-Devolve.
-@219
+@203
 Seletor de horário.
-@220
+@204
 Docstring.
-@221-222
+@205-206
 Converte "07:30" em minutos desde a meia-noite.
-@223-226
+@207-210
 "-" e "+" mudam 15 minutos. O `% (24 * 60)` faz o horário dar a volta (23:45 mais 15 vira 00:00).
-@227
+@211
 Volta para "HH:MM" com dois dígitos (`:02d`).
-@228-229
+@212-213
 Mostra e devolve.
-@231
+@215
 Grupo de botões em que só um fica escolhido.
-@232
+@216
 Docstring.
-@233-237
+@217-221
 Desenha os botões em linhas de `por_linha`; o escolhido fica verde. Clicar troca o valor.
-@238
+@222
 Devolve.
-@240
+@224
 Seletor de cor.
-@241-249
+@225-233
 Um quadrado para cada cor da paleta; o escolhido ganha borda branca (`inflate` aumenta o retângulo). Clicar escolhe.
-@251-253
+@235-237
 Largura de um "chip" para um texto (usado para posicionar vários lado a lado).
-@255
+@239
 Caixinha de marcar com texto.
-@256
+@240
 Docstring.
-@257-260
+@241-244
 Retângulo; clicar inverte.
-@261-264
+@245-248
 Fundo e borda verdes quando marcado; desenha a caixinha.
-@265-266
+@249-250
 Quando marcado, desenha o sinal de visto com três pontos ligados por linhas.
-@267-268
+@251-252
 Texto ao lado.
-@269
+@253
 Devolve o estado e a largura.
-@271-276
+@255-260
 Mostra a mensagem de resultado de um botão (texto e cor) como parágrafo e devolve o y abaixo.
-@278
+@262
 Desenha um QR code.
-@279
+@263
 Docstring.
-@280-283
+@264-267
 Importa a biblioteca `qrcode`; se não estiver instalada, não desenha nada.
-@284-287
+@268-271
 Gera o QR code do texto e pega a matriz de quadradinhos (verdadeiro é preto).
-@288
+@272
 Lado total em pixels.
-@289
+@273
 Fundo branco.
-@290-293
+@274-277
 Pinta de preto cada quadradinho verdadeiro, no tamanho pedido.
-@294
+@278
 Devolve o lado (para posicionar o que vem depois).

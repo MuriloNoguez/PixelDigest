@@ -50,7 +50,7 @@ class Conector:
         raise NotImplementedError
 
     def precisa_login(self):
-        """Conectores com OAuth (Google, Microsoft) respondem True quando falta o login."""
+        """Conectores com OAuth (Google) respondem True quando falta o login."""
         return False
 
     def login(self):

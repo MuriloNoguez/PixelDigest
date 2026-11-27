@@ -1,4 +1,4 @@
-"""Gera docs/img/demo.gif: o clima mudando de sol para tempestade e uma reunião agendada.
+"""Gera docs/img/demo.gif: o clima mudando de sol para tempestade e o fim do expediente.
 
 Rodar: python tools/gerar_gif.py   (precisa do Pillow: pip install -r requirements-dev.txt)
 """
@@ -15,7 +15,6 @@ from PIL import Image  # noqa: E402
 
 from pixeldigest import config  # noqa: E402
 from pixeldigest.core import Motor  # noqa: E402
-from pixeldigest.meetings import rotulo  # noqa: E402
 from pixeldigest.ui import effects  # noqa: E402
 from pixeldigest.ui.app import App  # noqa: E402
 
@@ -38,8 +37,8 @@ for preset, n in roteiro:
         app.quadro(1 / 15)
         if i % 2 == 0:
             quadros.append(pygame.image.tobytes(tela, "RGB"))
-h = motor.agendador.conector.horarios_livres("", 30, [])[0]
-app.efeitos.append(effects.Agendado("Ana", rotulo(h), "Reunião"))
+app.cena.acender_janelas()
+app.efeitos.append(effects.FimDia())
 for i in range(70):
     app.quadro(1 / 15)
     if i % 2 == 0:

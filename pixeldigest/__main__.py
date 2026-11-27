@@ -3,7 +3,7 @@
     python -m pixeldigest                 abre a tela com as suas contas (config.yaml + .env)
     python -m pixeldigest --demo          tela com dados de exemplo (para GitHub e apresentação)
     python -m pixeldigest --headless      sem tela: só gatilhos + notificações (ex.: num servidor)
-    python -m pixeldigest login           faz o login OAuth do Google e da Microsoft (uma vez)
+    python -m pixeldigest login           faz o login OAuth do Google (uma vez)
     python -m pixeldigest testar          manda uma notificação de teste para Discord e celular
     python -m pixeldigest resumo          gera o resumo agora, salva o JSON e envia
 """
@@ -107,7 +107,6 @@ def screenshot(cfg, args):
     os.environ["SDL_VIDEODRIVER"] = "dummy"
     import pygame
     from .core import Motor
-    from .meetings import rotulo
     from .ui import effects
     from .ui.app import App
     pygame.init()
@@ -140,18 +139,6 @@ def screenshot(cfg, args):
         app.cena.acender_janelas()
         app.efeitos.append(effects.FimDia())
         quadros = 80
-    elif args.efeito == "agendado":
-        h = motor.agendador.conector.horarios_livres("", 30, [])[0]
-        app.efeitos.append(effects.Agendado("Ana", rotulo(h), "Reunião"))
-        quadros = 45
-    elif args.efeito == "alarme":
-        app.efeitos.append(effects.Alarme("Alarme", "Hora de acordar!"))
-        quadros = 20
-    elif args.efeito == "proposta":
-        motor.tratar_pedido({"chat_id": "x", "user_id": "y", "nome": "Beatriz Lima",
-                             "texto": "Oi! Podemos marcar uma reunião essa semana pra alinhar o projeto?"})
-        app.receber()
-        app.toasts.clear()
     if args.aba is not None:
         if args.config:                      # imagem das Configurações com um config de exemplo
             config.ARQ_CONFIG = config.Path(args.config)
@@ -173,7 +160,7 @@ def main():
     p.add_argument("--shot", help="salva uma imagem da tela e sai")
     p.add_argument("--clima", default=None, help="sol, nublado, chuva ou tempestade (com --shot)")
     p.add_argument("--hora", default=None, help="HH:MM mostrado no cenário (com --shot)")
-    p.add_argument("--efeito", default=None, help="bom_dia, fim, agendado, alarme ou proposta (com --shot)")
+    p.add_argument("--efeito", default=None, help="bom_dia ou fim (com --shot)")
     p.add_argument("--aba", type=int, default=None, help="número da aba das Configurações (com --shot)")
     p.add_argument("--tamanho", default=None, help="LxA da imagem, ex.: 720x1280 (com --shot)")
     p.add_argument("--pagina", default=None, help="inicio, resumo, emails ou agenda (com --shot)")

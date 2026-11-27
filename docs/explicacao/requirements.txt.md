@@ -39,20 +39,12 @@ python-dotenv>=1.0
 ### Linha 5
 
 ```text
-msal>=1.31
-```
-
-`msal`: biblioteca oficial da Microsoft para o login OAuth (device code) do Outlook e do Teams.
-
-### Linha 6
-
-```text
 google-auth>=2.30
 ```
 
 `google-auth`: base da autenticação do Google.
 
-### Linha 7
+### Linha 6
 
 ```text
 google-auth-oauthlib>=1.2
@@ -60,7 +52,7 @@ google-auth-oauthlib>=1.2
 
 `google-auth-oauthlib`: o fluxo de login que abre o navegador para autorizar o Gmail e a Agenda.
 
-### Linha 8
+### Linha 7
 
 ```text
 tzdata>=2024.1
@@ -68,7 +60,7 @@ tzdata>=2024.1
 
 `tzdata`: banco de dados de fusos horários. No Windows, o `zoneinfo` do Python precisa dele para entender "America/Sao_Paulo".
 
-### Linha 9
+### Linha 8
 
 ```text
 qrcode>=7.4
@@ -76,7 +68,7 @@ qrcode>=7.4
 
 `qrcode`: gera o QR code das Configurações (assinar o tópico no celular).
 
-### Linha 10
+### Linha 9
 
 ```text
 anthropic>=2.6

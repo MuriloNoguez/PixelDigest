@@ -1,6 +1,6 @@
 """Formatos de dados que circulam no programa.
 
-Todo conector (Slack, ClickUp, Gmail, Outlook, Teams...) converte o JSON da sua API
+Todo conector (Slack, ClickUp, Gmail...) converte o JSON da sua API
 para estes mesmos formatos. Assim o resto do programa não precisa saber de onde
 cada coisa veio.
 """
@@ -15,7 +15,7 @@ BAIXA, NORMAL, ALTA, URGENTE = 0, 1, 2, 3
 class Item:
     """Uma coisa que merece atenção: tarefa, mensagem, e-mail ou evento da agenda."""
     empresa: str
-    fonte: str            # slack, clickup, gmail, google_agenda, outlook, teams, agenda
+    fonte: str            # slack, clickup, gmail, google_agenda
     tipo: str             # tarefa, mensagem, email, evento
     titulo: str
     detalhe: str = ""
@@ -66,25 +66,6 @@ class Clima:
         d["por_do_sol"] = self.por_do_sol.isoformat() if self.por_do_sol else None
         d["intensidade_chuva"] = round(self.intensidade_chuva, 2)
         return d
-
-
-@dataclass
-class Horario:
-    """Um horário livre sugerido para reunião."""
-    inicio: datetime
-    fim: datetime
-    confianca: float = 100.0
-
-
-@dataclass
-class PedidoReuniao:
-    """Alguém pediu reunião no Teams."""
-    empresa: str
-    chat_id: str
-    pessoa: str
-    email: str
-    texto: str
-    horarios: list = field(default_factory=list)
 
 
 @dataclass

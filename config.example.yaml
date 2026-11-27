@@ -13,16 +13,9 @@ clima:
 horarios:
   inicio_dia: '07:00'
   fim_dia: '18:00'
-  expediente: ['09:00', '18:00']
 notificacoes:
   discord: true
   celular: true
-  ouvir_alarme: true
-reunioes:
-  duracao_padrao: 30
-  dias_para_frente: 3
-  responder_no_teams: false
-  palavras: [reunião, reuniao, call, meet, meeting, conversar, alinhar, papo]
 empresas:
 - nome: Minha Empresa
   cor: '#3fa7ff'
@@ -39,13 +32,10 @@ empresas:
     credenciais: tokens/google-cliente-minha_empresa.json
     conta: minha_empresa
     agenda: true
-- nome: Outra Empresa
+- nome: Pessoal
   cor: '#7ad67a'
   conectores:
-  - tipo: microsoft
-    client_id: 00000000-0000-0000-0000-000000000000
-    tenant: organizations
-    email: true
+  - tipo: gmail
+    credenciais: tokens/google-cliente-minha_empresa.json
+    conta: pessoal
     agenda: true
-    teams: true
-    agendador: true

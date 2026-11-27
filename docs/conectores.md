@@ -33,31 +33,6 @@ Para ler também as suas DMs: use um **User Token** (`xoxp-...`) com os escopos 
 
 Os escopos são só de leitura: `gmail.readonly` e `calendar.readonly`.
 
-## Microsoft 365 (Outlook + Teams + agendador)
-
-1. Em https://portal.azure.com, abra **Microsoft Entra ID > Registros de aplicativo > Novo registro**.
-   * Nome: PixelDigest
-   * Tipos de conta: "Somente contas deste diretório organizacional"
-2. Copie o **ID do aplicativo (cliente)** e o **ID do diretório (locatário)** para o `.env`.
-3. Em **Autenticação**, ligue **Permitir fluxos de clientes públicos** (necessário para o login por código).
-4. Em **Permissões de API > Adicionar > Microsoft Graph > Permissões delegadas**, adicione:
-
-   | Permissão | Para quê |
-   |---|---|
-   | `User.Read` | saber quem é você |
-   | `Mail.Read` | e-mails não lidos |
-   | `Calendars.ReadWrite` | ler a agenda, achar horário livre e criar a reunião |
-   | `Chat.Read` | ler os chats do Teams |
-   | `ChatMessage.Send` | responder no chat com os horários (opcional) |
-   | `People.Read` | achar a pessoa pelo nome ("reunião com Ana") |
-   | `User.ReadBasic.All` | descobrir o e-mail de quem te chamou no chat |
-
-5. Rode `python -m pixeldigest login`. Ele mostra um código: abra https://microsoft.com/devicelogin, digite o código e entre com a conta da empresa.
-
-Se a empresa bloquear o consentimento de usuários, um administrador precisa clicar em **Conceder consentimento do administrador**.
-
-No `config.yaml`, desligue o que não quiser: `email`, `agenda`, `teams` e `agendador` (true/false). O agendador usa a primeira empresa com `agendador: true`. Com `responder_no_teams: true`, ele responde no chat com os horários. Deixe `false` até testar.
-
 ## Discord
 
 No servidor: **Configurações do canal > Integrações > Webhooks > Novo webhook > Copiar URL**. Cole em `DISCORD_WEBHOOK_URL`.
@@ -70,10 +45,9 @@ Copie um bloco em `empresas:` e troque o nome, a cor e os nomes das variáveis:
   - nome: Minha Empresa
     cor: "#ff9f43"
     conectores:
-      - tipo: microsoft            # ou slack / clickup / gmail
-        client_id_env: MINHA_MS_CLIENT_ID
-        tenant_env: MINHA_MS_TENANT
-        agendador: false
+      - tipo: slack                # ou clickup / gmail
+        token_env: PD_MINHA_EMPRESA_SLACK_TOKEN
+        canais: [C0123ABCD]
 ```
 
 Para criar um conector novo (ex.: Jira): faça uma classe filha de `Conector` em `pixeldigest/connectors/`, implemente `coletar()` devolvendo uma lista de `Item` e registre o tipo em `connectors/__init__.py`.

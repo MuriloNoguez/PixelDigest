@@ -52,7 +52,7 @@ Mostra o aviso no terminal.
 @52-54
 Se estiver no Windows (`win32`), também mostra uma caixa de mensagem nativa. `ctypes` permite chamar funções de DLLs do Windows; `MessageBoxW` é a função da `user32.dll` que abre a caixa. O `0x40` é o código do ícone de informação. `None` quer dizer que a caixa não pertence a nenhuma janela.
 @57
-Define o comando `login`, que faz o login OAuth (Google e Microsoft) pelo terminal.
+Define o comando `login`, que faz o login OAuth do Google pelo terminal.
 @58
 Importa o pacote `connectors` só quando o comando é usado (deixa a abertura do programa mais rápida).
 @59
@@ -64,7 +64,7 @@ List comprehension: monta a lista só com os conectores que ainda precisam de lo
 @63-64
 Se a lista estiver vazia, avisa que não há nada a fazer.
 @65-68
-Para cada conector que precisa de login: mostra o nome, chama `login()` (que abre o navegador ou mostra o código da Microsoft) e escreve "ok!" quando termina.
+Para cada conector que precisa de login: mostra o nome, chama `login()` (que abre o navegador para você autorizar) e escreve "ok!" quando termina.
 @71
 Define o comando `testar`, que manda uma notificação de teste.
 @72
@@ -109,91 +109,85 @@ Define o modo de captura de tela (`--shot`), usado para gerar as imagens do READ
 Docstring dizendo para que a função serve.
 @107
 Diz ao SDL (a biblioteca por trás do pygame) para usar um vídeo "falso" (`dummy`). Assim o pygame desenha na memória sem abrir janela nenhuma. Precisa vir antes do `import pygame`.
-@108-112
-Importa o que a captura precisa: o pygame, o `Motor`, a função `rotulo` (formata um horário de reunião), o módulo de animações `effects` e a classe `App` (a tela).
-@113
+@108-111
+Importa o que a captura precisa: o pygame, o `Motor`, o módulo de animações `effects` e a classe `App` (a tela).
+@112
 Inicializa os módulos do pygame (vídeo, fontes etc.).
-@114
+@113
 Lê o tamanho pedido em `--tamanho` (padrão "1280x720"), passa para minúsculas, separa no "x" e converte cada parte em inteiro. `tuple(map(int, ...))` vira `(1280, 720)`.
-@115
+@114
 Cria a "janela" (no driver falso) com esse tamanho.
-@116
+@115
 Força a orientação automática: se a imagem for mais alta que larga, o layout fica vertical.
-@117
+@116
 Cria o motor (não chama `start`, porque aqui não precisa da thread).
-@118-119
+@117-118
 Se não foi pedido um clima de mentira (`--clima`), busca o clima real.
-@120
+@119
 Busca os dados e monta o resumo, sem disparar avisos de urgência (é só uma foto).
-@121
+@120
 Cria a tela do app, desenhando na superfície criada na linha 115.
-@122-123
+@121-122
 Espera 1,5 segundo para o resumo dos e-mails, que roda em outra thread, terminar.
-@124
+@123
 `receber()` lê os eventos que o motor colocou na fila e atualiza a tela.
-@125-126
+@124-125
 Guarda o clima escolhido e manda o cenário usar esse clima.
-@127-128
+@126-127
 Se um clima foi escolhido, copia os valores-alvo direto para os valores visíveis. Normalmente o cenário muda aos poucos (transição suave); na foto queremos o clima já "assentado".
-@129
+@128
 Escolhe a aba mostrada (`--pagina`), ou "inicio" se não foi passada.
-@130-133
+@129-132
 Se foi passada uma hora (`--hora 20:30`), calcula quantas horas faltam ou sobram até ela e guarda em `desloc_horas`. O cenário então desenha o céu daquela hora.
-@134
+@133
 Troca a função `agora` do app por uma `lambda` (função anônima de uma linha) que soma esse deslocamento à hora real.
-@135
+@134
 Quantidade padrão de quadros a desenhar antes de tirar a foto (120 quadros = 4 s a 30 quadros por segundo), para as animações chegarem num ponto bonito.
-@136-138
+@135-137
 Se o efeito pedido for "bom_dia", adiciona a animação de bom dia com o nome do usuário e o número de itens, e tira a foto no quadro 75.
-@139-142
+@138-141
 Efeito "fim": acende as janelas dos prédios e adiciona a animação de fim do expediente.
-@143-146
-Efeito "agendado": pega o primeiro horário livre do conector de agenda (da demonstração) e mostra a animação de reunião agendada com a Ana.
-@147-149
-Efeito "alarme": mostra a animação do alarme do celular.
-@150-154
-Efeito "proposta": simula um pedido de reunião chegando no Teams. O motor trata o pedido (procura horários livres), a tela recebe o resultado e os avisos pequenos (toasts) são apagados para não cobrir a imagem.
-@155-160
+@142-147
 Se foi pedida uma aba das Configurações (`--aba`): opcionalmente usa outro config.yaml de exemplo (`--config`), abre a tela de Configurações, escolhe a aba e desenha só 3 quadros.
-@161-162
+@148-149
 Desenha os quadros. `1 / 30` é o tempo de cada quadro em segundos (30 por segundo).
-@163-164
+@150-151
 Salva a superfície como imagem PNG no caminho de `--shot` e avisa.
-@167
+@154
 Define `main`, a função principal.
-@168
+@155
 Cria o leitor de argumentos com nome e descrição (aparecem no `-h`).
-@169
+@156
 Argumento posicional opcional (`nargs="?"`): pode ser `login`, `testar` ou `resumo`. `choices` recusa qualquer outra palavra.
-@170-171
+@157-158
 Opções liga/desliga: `store_true` faz `args.demo` valer `True` quando `--demo` aparece.
-@172-179
+@159-166
 Opções com valor: caminho do config, arquivo da captura e os ajustes da captura (clima, hora, efeito, aba, tamanho e página). `type=int` converte o número da aba para inteiro.
-@180
+@167
 Lê de verdade os argumentos digitados (`sys.argv`) e devolve o objeto `args`.
-@182
+@169
 Liga o log.
-@183-187
+@170-174
 Carrega a configuração. Se ela tiver algum problema (`ConfigError`, ex.: horário inválido), mostra a mensagem e encerra com código 1 (código diferente de 0 indica erro para o sistema).
-@189-196
+@176-183
 Executa os comandos avulsos, se algum foi pedido. O `return` sai do `main` depois de cada um.
-@197-198
+@184-185
 Se já existe outra cópia aberta, avisa e sai (não abre uma segunda janela).
-@199-200
+@186-187
 Modo sem tela.
-@202-204
+@189-191
 Importa o pygame, o motor e a tela só agora, porque os modos acima não precisam deles.
-@205
+@192
 Inicializa o pygame.
-@206-207
+@193-194
 Cria o motor e liga a thread de segundo plano.
-@208
+@195
 Cria a tela. `demo_forcado` indica que o `--demo` veio da linha de comando. O tamanho da janela segue o que está em Configurações > Tela.
-@209-210
+@196-197
 Na primeira vez (sem config.yaml) e fora da demonstração, a tela já abre nas Configurações.
-@211
+@198
 `rodar()` é o laço principal da tela: só termina quando a janela é fechada.
-@212
+@199
 Encerra o pygame e libera a janela.
-@215-216
+@202-203
 Este `if` só é verdadeiro quando o arquivo é executado diretamente (não importado por outro). Aí chama o `main()`.

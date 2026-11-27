@@ -26,7 +26,7 @@ Importa `json`.
 ### Linha 6
 
 ```python
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 ```
 
 Importa os tipos de data e hora.
@@ -55,22 +55,20 @@ import pytest
 
 Importa o `pytest`.
 
-### Linhas 12 a 19
+### Linhas 12 a 17
 
 ```python
 from pixeldigest import config, digest, net
 from pixeldigest.connectors import weather
 from pixeldigest.connectors.clickup import ClickUpConector
-from pixeldigest.connectors.microsoft import MicrosoftConector, espalhar, texto_puro
 from pixeldigest.connectors.slack import SlackConector
-from pixeldigest.meetings import eh_pedido, interpretar, janelas
-from pixeldigest.models import ALTA, NORMAL, URGENTE, Horario, Item
+from pixeldigest.models import ALTA, NORMAL, URGENTE, Item
 from pixeldigest.notify import Notificador
 ```
 
 Importa as partes do projeto que serão testadas.
 
-### Linha 21
+### Linha 19
 
 ```python
 FUSO = ZoneInfo("America/Sao_Paulo")
@@ -78,7 +76,7 @@ FUSO = ZoneInfo("America/Sao_Paulo")
 
 Fuso usado nos testes.
 
-### Linhas 24 a 26
+### Linhas 22 a 24
 
 ```python
 @pytest.fixture(autouse=True)
@@ -88,7 +86,7 @@ def sem_espera(monkeypatch):
 
 Fixture automática (`autouse=True`, vale para todos os testes): troca o `time.sleep` do módulo de rede por uma função que não espera. Assim os testes de nova tentativa não ficam parados segundos. `monkeypatch` desfaz a troca no fim de cada teste.
 
-### Linhas 29 a 33
+### Linhas 27 a 31
 
 ```python
 @pytest.fixture(autouse=True)
@@ -100,7 +98,7 @@ def sem_arquivos_reais(monkeypatch, tmp_path):
 
 Outra fixture automática: aponta o `config.yaml` e o `.env` para uma pasta temporária (`tmp_path`). Os testes nunca tocam nos arquivos reais do usuário.
 
-### Linhas 36 a 45
+### Linhas 34 a 43
 
 ```python
 @pytest.fixture
@@ -117,7 +115,7 @@ def cfg(monkeypatch, tmp_path):
 
 Fixture `cfg`: cria variáveis de ambiente falsas (tokens de teste), escreve um config mínimo numa pasta temporária e devolve a configuração carregada. Os testes que recebem um parâmetro chamado `cfg` ganham esse objeto.
 
-### Linha 48
+### Linha 46
 
 ```python
 def cliente(rotas):
@@ -125,7 +123,7 @@ def cliente(rotas):
 
 Cria um cliente HTTP falso.
 
-### Linha 49
+### Linha 47
 
 ```python
     """Cliente HTTP falso: rotas = {trecho_da_url: função(request) -> httpx.Response}."""
@@ -133,7 +131,7 @@ Cria um cliente HTTP falso.
 
 Docstring: as rotas ligam um pedaço da URL a uma resposta.
 
-### Linhas 50 a 54
+### Linhas 48 a 52
 
 ```python
     def handler(req):
@@ -145,7 +143,7 @@ Docstring: as rotas ligam um pedaço da URL a uma resposta.
 
 Função que recebe cada requisição: procura a primeira rota cujo trecho aparece na URL e devolve a resposta (chamando a função, se for uma). Sem rota, devolve 404.
 
-### Linha 55
+### Linha 53
 
 ```python
     return httpx.Client(transport=httpx.MockTransport(handler))
@@ -153,7 +151,7 @@ Função que recebe cada requisição: procura a primeira rota cujo trecho apare
 
 Cria o `httpx.Client` com o transporte falso.
 
-### Linha 58
+### Linha 56
 
 ```python
 # ---------- rede e erros ----------
@@ -161,7 +159,7 @@ Cria o `httpx.Client` com o transporte falso.
 
 Comentário: testes de rede e erros.
 
-### Linha 59
+### Linha 57
 
 ```python
 def test_tenta_de_novo_em_503_e_depois_funciona():
@@ -169,7 +167,7 @@ def test_tenta_de_novo_em_503_e_depois_funciona():
 
 Testa a nova tentativa em erro 503.
 
-### Linhas 60 a 64
+### Linhas 58 a 62
 
 ```python
     chamadas = []
@@ -181,7 +179,7 @@ Testa a nova tentativa em erro 503.
 
 A rota responde 503 nas duas primeiras chamadas e 200 na terceira.
 
-### Linhas 65 a 66
+### Linhas 63 a 64
 
 ```python
     assert net.get_json("X", "https://api.teste/a", client=cliente({"api.teste": resp})) == {"ok": True}
@@ -190,7 +188,7 @@ A rota responde 503 nas duas primeiras chamadas e 200 na terceira.
 
 Confere que o resultado final veio certo e que foram exatamente 3 chamadas.
 
-### Linhas 69 a 72
+### Linhas 67 a 70
 
 ```python
 def test_erro_4xx_nao_tenta_de_novo():
@@ -201,7 +199,7 @@ def test_erro_4xx_nao_tenta_de_novo():
 
 Erro 401 não tenta de novo: lança `ApiError` com "acesso negado".
 
-### Linhas 75 a 80
+### Linhas 73 a 78
 
 ```python
 def test_timeout_vira_api_error():
@@ -214,7 +212,7 @@ def test_timeout_vira_api_error():
 
 Timeout: a rota lança `ReadTimeout`, e o teste confere que virou um `ApiError` com "sem resposta".
 
-### Linha 83
+### Linha 81
 
 ```python
 # ---------- clima ----------
@@ -222,7 +220,7 @@ Timeout: a rota lança `ReadTimeout`, e o teste confere que virou um `ApiError` 
 
 Comentário: clima.
 
-### Linhas 84 a 88
+### Linhas 82 a 86
 
 ```python
 def test_intensidade_da_chuva():
@@ -234,7 +232,7 @@ def test_intensidade_da_chuva():
 
 Testa a intensidade da chuva: seco dá 0, código de chuva dá 0,6, muita chuva medida vence o código e trovoada fica perto de 1.
 
-### Linha 91
+### Linha 89
 
 ```python
 def test_clima_transforma_json(cfg):
@@ -242,7 +240,7 @@ def test_clima_transforma_json(cfg):
 
 Testa a conversão do JSON do Open-Meteo.
 
-### Linhas 92 a 99
+### Linhas 90 a 97
 
 ```python
     geo = {"results": [{"latitude": -23.5, "longitude": -46.6, "name": "São Paulo"}]}
@@ -257,7 +255,7 @@ Testa a conversão do JSON do Open-Meteo.
 
 Respostas falsas do geocoding e do forecast, no formato real da API.
 
-### Linha 100
+### Linha 98
 
 ```python
     weather._geo_cache.clear()
@@ -265,7 +263,7 @@ Respostas falsas do geocoding e do forecast, no formato real da API.
 
 Limpa o cache de cidades (para o teste não depender de outro).
 
-### Linhas 101 a 102
+### Linhas 99 a 100
 
 ```python
     c = weather.buscar({"local": "São Paulo"}, "America/Sao_Paulo",
@@ -274,7 +272,7 @@ Limpa o cache de cidades (para o teste não depender de outro).
 
 Busca o clima com o cliente falso.
 
-### Linhas 103 a 104
+### Linhas 101 a 102
 
 ```python
     assert (c.temperatura, c.prob_chuva, c.descricao) == (24.3, 85, "chuva")
@@ -283,7 +281,7 @@ Busca o clima com o cliente falso.
 
 Confere temperatura, chance de chuva da hora certa (85, não 40), descrição e intensidade.
 
-### Linha 107
+### Linha 105
 
 ```python
 # ---------- Slack ----------
@@ -291,7 +289,7 @@ Confere temperatura, chance de chuva da hora certa (85, não 40), descrição e 
 
 Comentário: Slack.
 
-### Linha 108
+### Linha 106
 
 ```python
 def test_slack_marca_mencao_como_urgente(cfg):
@@ -299,7 +297,7 @@ def test_slack_marca_mencao_como_urgente(cfg):
 
 Testa que menção vira urgente.
 
-### Linha 109
+### Linha 107
 
 ```python
     con = SlackConector("Empresa", {"token_env": "T_SLACK", "meu_id_env": "T_SLACK_ID", "canais": ["C1"]}, cfg)
@@ -307,7 +305,7 @@ Testa que menção vira urgente.
 
 Cria o conector com os tokens de teste.
 
-### Linha 110
+### Linha 108
 
 ```python
     agora = datetime.now().timestamp()
@@ -315,7 +313,7 @@ Cria o conector com os tokens de teste.
 
 Hora atual.
 
-### Linhas 111 a 120
+### Linhas 109 a 118
 
 ```python
     con.client = cliente({
@@ -332,7 +330,7 @@ Hora atual.
 
 Respostas falsas: nome do canal, nome do usuário e quatro mensagens (uma com menção, uma normal, uma de sistema e uma do próprio usuário).
 
-### Linha 121
+### Linha 119
 
 ```python
     itens = con.coletar()
@@ -340,7 +338,7 @@ Respostas falsas: nome do canal, nome do usuário e quatro mensagens (uma com me
 
 Coleta.
 
-### Linha 122
+### Linha 120
 
 ```python
     assert [i.prioridade for i in itens] == [URGENTE, NORMAL]
@@ -348,7 +346,7 @@ Coleta.
 
 Só sobram duas (a de sistema e a própria foram ignoradas), na ordem urgente e normal.
 
-### Linha 123
+### Linha 121
 
 ```python
     assert itens[0].titulo == "Marina: @Marina pode revisar?"   # <@id> vira @nome
@@ -356,7 +354,7 @@ Só sobram duas (a de sistema e a própria foram ignoradas), na ordem urgente e 
 
 A menção `<@UEU>` virou "@Marina" no texto.
 
-### Linha 124
+### Linha 122
 
 ```python
     assert itens[0].detalhe == "#geral"
@@ -364,7 +362,7 @@ A menção `<@UEU>` virou "@Marina" no texto.
 
 O detalhe é o nome do canal.
 
-### Linhas 127 a 131
+### Linhas 125 a 129
 
 ```python
 def test_slack_ok_false_vira_erro(cfg):
@@ -376,7 +374,7 @@ def test_slack_ok_false_vira_erro(cfg):
 
 `ok: false` do Slack vira `ApiError` com o código do erro. `pytest.raises(..., match=...)` confere o tipo e o texto da exceção.
 
-### Linha 134
+### Linha 132
 
 ```python
 # ---------- ClickUp ----------
@@ -384,7 +382,7 @@ def test_slack_ok_false_vira_erro(cfg):
 
 Comentário: ClickUp.
 
-### Linha 135
+### Linha 133
 
 ```python
 def test_clickup_atrasada_vira_urgente(cfg):
@@ -392,7 +390,7 @@ def test_clickup_atrasada_vira_urgente(cfg):
 
 Testa que tarefa atrasada vira urgente.
 
-### Linha 136
+### Linha 134
 
 ```python
     con = ClickUpConector("Empresa", {"token_env": "T_CLICKUP", "equipe_id_env": "T_TEAM"}, cfg)
@@ -400,7 +398,7 @@ Testa que tarefa atrasada vira urgente.
 
 Cria o conector.
 
-### Linhas 137 a 138
+### Linhas 135 a 136
 
 ```python
     ontem = int((datetime.now() - timedelta(days=1)).timestamp() * 1000)
@@ -409,7 +407,7 @@ Cria o conector.
 
 Datas de ontem e amanhã em milissegundos.
 
-### Linhas 139 a 146
+### Linhas 137 a 144
 
 ```python
     con.client = cliente({
@@ -424,7 +422,7 @@ Datas de ontem e amanhã em milissegundos.
 
 Respostas falsas: o usuário e três tarefas (atrasada, amanhã e sem prazo).
 
-### Linhas 147 a 149
+### Linhas 145 a 147
 
 ```python
     itens = con.coletar()
@@ -434,184 +432,7 @@ Respostas falsas: o usuário e três tarefas (atrasada, amanhã e sem prazo).
 
 A sem prazo foi ignorada; a atrasada ficou urgente com "ATRASADA" e a de amanhã ficou alta (prioridade 2 do ClickUp).
 
-### Linha 152
-
-```python
-# ---------- Microsoft / agendador ----------
-```
-
-Comentário: Microsoft e agendador.
-
-### Linhas 153 a 154
-
-```python
-def test_texto_puro_do_teams():
-    assert texto_puro("<p>Oi &amp; tudo <b>bem</b>?</p>") == "Oi & tudo bem ?"
-```
-
-Testa a limpeza do HTML do Teams.
-
-### Linha 157
-
-```python
-def test_find_meeting_times(cfg, monkeypatch):
-```
-
-Testa a chamada `findMeetingTimes`.
-
-### Linha 158
-
-```python
-    con = MicrosoftConector("Outra Empresa", {"client_id_env": "T_MS"}, cfg)
-```
-
-Cria o conector Microsoft.
-
-### Linha 159
-
-```python
-    monkeypatch.setattr(con, "_token", lambda: "token")
-```
-
-Troca o método do token por uma função que devolve um texto fixo (sem login de verdade).
-
-### Linha 160
-
-```python
-    enviado = {}
-```
-
-Dicionário para guardar o que foi enviado.
-
-### Linhas 162 a 171
-
-```python
-    def responder(req):
-        enviado.update(json.loads(req.content))
-        return httpx.Response(200, json={"meetingTimeSuggestions": [
-            {"confidence": 100, "meetingTimeSlot": {"start": {"dateTime": "2026-11-09T10:00:00.0000000"},
-                                                    "end": {"dateTime": "2026-11-09T10:30:00.0000000"}}},
-            {"confidence": 100, "meetingTimeSlot": {"start": {"dateTime": "2026-11-09T10:30:00.0000000"},
-                                                    "end": {"dateTime": "2026-11-09T11:00:00.0000000"}}},
-            {"confidence": 90, "meetingTimeSlot": {"start": {"dateTime": "2026-11-10T14:00:00.0000000"},
-                                                   "end": {"dateTime": "2026-11-10T14:30:00.0000000"}}},
-        ]})
-```
-
-A rota guarda o corpo enviado e responde com três sugestões (duas no dia 9 e uma no dia 10).
-
-### Linhas 172 a 174
-
-```python
-    con.client = cliente({"findMeetingTimes": responder})
-    jan = [(datetime(2026, 11, 9, 9, tzinfo=FUSO), datetime(2026, 11, 9, 18, tzinfo=FUSO))]
-    hs = con.horarios_livres("ana@empresa.com", 30, jan, maximo=2)
-```
-
-Busca no máximo 2 horários.
-
-### Linhas 175 a 176
-
-```python
-    assert enviado["meetingDuration"] == "PT30M"
-    assert enviado["attendees"][0]["emailAddress"]["address"] == "ana@empresa.com"
-```
-
-Confere o formato enviado: duração "PT30M" e o e-mail da pessoa.
-
-### Linhas 177 a 178
-
-```python
-    # espalha: um horário por dia antes de repetir o mesmo dia
-    assert [h.inicio.strftime("%d %H:%M") for h in hs] == ["09 10:00", "10 14:00"]
-```
-
-Confere que a função espalhou: um horário de cada dia em vez de dois seguidos no dia 9.
-
-### Linhas 181 a 187
-
-```python
-def test_find_meeting_times_sem_horario(cfg, monkeypatch):
-    con = MicrosoftConector("Outra Empresa", {"client_id_env": "T_MS"}, cfg)
-    monkeypatch.setattr(con, "_token", lambda: "token")
-    con.client = cliente({"findMeetingTimes": httpx.Response(200, json={
-        "meetingTimeSuggestions": [], "emptySuggestionsReason": "AttendeesUnavailable"})})
-    with pytest.raises(net.ApiError, match="AttendeesUnavailable"):
-        con.horarios_livres("ana@empresa.com", 30, [])
-```
-
-Sem sugestões, lança erro com o motivo dado pelo Outlook.
-
-### Linhas 190 a 195
-
-```python
-def test_reconhece_pedido_de_reuniao():
-    p = ["reunião", "call", "conversar", "alinhar"]
-    assert eh_pedido("Podemos marcar uma reunião essa semana?", p)
-    assert eh_pedido("bora fazer uma call amanhã", p)
-    assert not eh_pedido("a reunião de ontem foi ótima", p)
-    assert not eh_pedido("ok, obrigado!", p)
-```
-
-Testa o reconhecimento de pedido de reunião: os dois primeiros devem disparar, os dois últimos não.
-
-### Linhas 198 a 203
-
-```python
-@pytest.mark.parametrize("comando, esperado", [
-    ("reunião com Ana amanhã 45min sobre orçamento", ("Ana", date(2026, 11, 7), None, 45, "orçamento")),
-    ("call com João Pedro na sexta-feira 1h", ("João Pedro", date(2026, 11, 13), None, 60, "Reunião com João Pedro")),
-    ("reuniao com Beatriz 12/11 às 14h", ("Beatriz", date(2026, 11, 12), time(14), 30, "Reunião com Beatriz")),
-    ("marcar reunião com Lucas hoje", ("Lucas", date(2026, 11, 6), None, 30, "Reunião com Lucas")),
-])
-```
-
-`parametrize` roda o mesmo teste com vários dados. Cada linha tem um comando e o resultado esperado (pessoa, dia, hora, duração e assunto).
-
-### Linhas 204 a 206
-
-```python
-def test_interpreta_comando(comando, esperado):
-    r = interpretar(comando, date(2026, 11, 6))       # 06/11/2026 é uma sexta-feira
-    assert (r["pessoa"], r["dia"], r["hora"], r["duracao"], r["assunto"]) == esperado
-```
-
-Interpreta tomando 06/11/2026 (uma sexta) como hoje e compara.
-
-### Linhas 209 a 210
-
-```python
-def test_comando_que_nao_e_reuniao():
-    assert interpretar("oi tudo bem", date(2026, 11, 6)) is None
-```
-
-Um texto qualquer não é comando.
-
-### Linhas 213 a 217
-
-```python
-def test_janelas_pulam_fim_de_semana_e_respeitam_agora(cfg):
-    sexta_16h = datetime(2026, 11, 6, 16, 10, tzinfo=FUSO)
-    jan = janelas(cfg, FUSO, sexta_16h, dias=2)
-    assert jan[0][0] == datetime(2026, 11, 6, 17, 0, tzinfo=FUSO)    # 16:10 + 30 min, arredondado
-    assert jan[1][0].date() == date(2026, 11, 9)                        # pula sábado e domingo
-```
-
-Testa as janelas: numa sexta às 16:10, a primeira janela começa às 17:00 (16:10 mais 30 minutos, arredondado) e a segunda é segunda-feira (pulou o fim de semana).
-
-### Linhas 220 a 224
-
-```python
-def test_espalhar_prefere_dias_diferentes():
-    base = datetime(2026, 11, 9, 10, tzinfo=FUSO)
-    hs = [Horario(base + timedelta(minutes=30 * i), base + timedelta(minutes=30 * i + 30)) for i in range(4)]
-    hs.append(Horario(base + timedelta(days=1), base + timedelta(days=1, minutes=30)))
-    assert len({h.inicio.date() for h in espalhar(hs, 2)}) == 2
-```
-
-Testa o `espalhar`: com quatro horários num dia e um no outro, pedindo 2, vêm dois dias diferentes.
-
-### Linha 227
+### Linha 150
 
 ```python
 # ---------- resumo e notificações ----------
@@ -619,7 +440,7 @@ Testa o `espalhar`: com quatro horários num dia e um no outro, pedindo 2, vêm 
 
 Comentário: resumo e notificações.
 
-### Linhas 228 a 233
+### Linhas 151 a 156
 
 ```python
 def test_ordena_por_prioridade_e_horario():
@@ -632,7 +453,7 @@ def test_ordena_por_prioridade_e_horario():
 
 Testa a ordenação: urgentes primeiro e, entre eles, o mais cedo primeiro.
 
-### Linha 236
+### Linha 159
 
 ```python
 def test_fonte_com_erro_nao_derruba_o_resumo():
@@ -640,7 +461,7 @@ def test_fonte_com_erro_nao_derruba_o_resumo():
 
 Testa que uma fonte com erro não derruba o resumo.
 
-### Linhas 237 a 247
+### Linhas 160 a 170
 
 ```python
     class Quebrado:
@@ -658,7 +479,7 @@ Testa que uma fonte com erro não derruba o resumo.
 
 Duas classes falsas: uma que sempre falha e outra que devolve um item.
 
-### Linhas 248 a 249
+### Linhas 171 a 172
 
 ```python
     r = digest.coletar([Quebrado(), Bom()])
@@ -667,7 +488,7 @@ Duas classes falsas: uma que sempre falha e outra que devolve um item.
 
 O resumo tem o item da fonte boa e o erro da fonte quebrada.
 
-### Linha 252
+### Linha 175
 
 ```python
 def test_notifica_discord_e_celular_ao_mesmo_tempo(cfg, monkeypatch, tmp_path):
@@ -675,7 +496,7 @@ def test_notifica_discord_e_celular_ao_mesmo_tempo(cfg, monkeypatch, tmp_path):
 
 Testa o envio para Discord e celular ao mesmo tempo.
 
-### Linhas 253 a 255
+### Linhas 176 a 178
 
 ```python
     monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://discord.test/webhook")
@@ -685,7 +506,7 @@ Testa o envio para Discord e celular ao mesmo tempo.
 
 Configura os dois canais e aponta a fila de pendentes para a pasta temporária.
 
-### Linhas 256 a 262
+### Linhas 179 a 185
 
 ```python
     recebidos = {}
@@ -699,7 +520,7 @@ Configura os dois canais e aponta a fila de pendentes para a pasta temporária.
 
 Rotas que guardam o corpo recebido por cada canal.
 
-### Linhas 263 a 264
+### Linhas 186 a 187
 
 ```python
     n = Notificador(cfg)
@@ -708,7 +529,7 @@ Rotas que guardam o corpo recebido por cada canal.
 
 Cria o notificador com o cliente falso.
 
-### Linha 265
+### Linha 188
 
 ```python
     assert n.enviar("Título", "Texto", "#ff0000", campos=[("Empresa", "linha")]) == {"discord": True, "celular": True}
@@ -716,7 +537,7 @@ Cria o notificador com o cliente falso.
 
 Os dois envios deram certo.
 
-### Linha 266
+### Linha 189
 
 ```python
     assert recebidos["discord"]["embeds"][0]["color"] == 0xFF0000
@@ -724,7 +545,7 @@ Os dois envios deram certo.
 
 A cor "#ff0000" virou o número `0xFF0000` no Discord.
 
-### Linha 267
+### Linha 190
 
 ```python
     assert recebidos["ntfy"]["topic"] == "meu-topico" and "Empresa" in recebidos["ntfy"]["message"]
@@ -732,7 +553,7 @@ A cor "#ff0000" virou o número `0xFF0000` no Discord.
 
 O ntfy recebeu o tópico e os campos dentro da mensagem.
 
-### Linha 270
+### Linha 193
 
 ```python
 def test_notificacao_que_falha_fica_pendente(cfg, monkeypatch, tmp_path):
@@ -740,7 +561,7 @@ def test_notificacao_que_falha_fica_pendente(cfg, monkeypatch, tmp_path):
 
 Testa a fila de reenvio.
 
-### Linhas 271 a 274
+### Linhas 194 a 197
 
 ```python
     monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://discord.test/webhook")
@@ -751,7 +572,7 @@ Testa a fila de reenvio.
 
 Só o Discord ligado e a fila na pasta temporária.
 
-### Linhas 275 a 277
+### Linhas 198 a 200
 
 ```python
     n = Notificador(cfg)
@@ -761,7 +582,7 @@ Só o Discord ligado e a fila na pasta temporária.
 
 O Discord responde 503: o envio falha.
 
-### Linha 278
+### Linha 201
 
 ```python
     assert len(json.loads(pend.read_text())) == 1
@@ -769,7 +590,7 @@ O Discord responde 503: o envio falha.
 
 A mensagem foi guardada na fila.
 
-### Linhas 279 a 281
+### Linhas 202 a 204
 
 ```python
     n.client = cliente({"discord.test": httpx.Response(204)})
@@ -779,7 +600,7 @@ A mensagem foi guardada na fila.
 
 Agora o Discord responde 204: o reenvio funciona e a fila fica vazia.
 
-### Linha 284
+### Linha 207
 
 ```python
 # ---------- configurações salvas pela tela ----------
@@ -787,7 +608,7 @@ Agora o Discord responde 204: o reenvio funciona e a fila fica vazia.
 
 Comentário: configurações.
 
-### Linhas 285 a 286
+### Linhas 208 a 209
 
 ```python
 def test_nome_da_chave_no_env():
@@ -796,7 +617,7 @@ def test_nome_da_chave_no_env():
 
 Testa o nome da variável secreta.
 
-### Linha 289
+### Linha 212
 
 ```python
 def test_salvar_separa_segredos_do_yaml(monkeypatch, tmp_path):
@@ -804,7 +625,7 @@ def test_salvar_separa_segredos_do_yaml(monkeypatch, tmp_path):
 
 Testa que o salvar separa os segredos.
 
-### Linhas 290 a 291
+### Linhas 213 a 214
 
 ```python
     monkeypatch.setattr(config, "ARQ_CONFIG", tmp_path / "config.yaml")
@@ -813,7 +634,7 @@ Testa que o salvar separa os segredos.
 
 Arquivos na pasta temporária.
 
-### Linhas 292 a 296
+### Linhas 215 a 219
 
 ```python
     bruto = config.carregar_bruto()
@@ -825,7 +646,7 @@ Arquivos na pasta temporária.
 
 Monta uma configuração com uma empresa e salva com um token.
 
-### Linhas 297 a 298
+### Linhas 220 a 221
 
 ```python
     yaml_txt = (tmp_path / "config.yaml").read_text(encoding="utf-8")
@@ -834,7 +655,7 @@ Monta uma configuração com uma empresa e salva com um token.
 
 O token não aparece no YAML; só o nome da variável aparece.
 
-### Linha 299
+### Linha 222
 
 ```python
     assert "PD_ACME_SLACK_TOKEN=xoxb-segredo-123" in (tmp_path / ".env").read_text(encoding="utf-8")
@@ -842,7 +663,7 @@ O token não aparece no YAML; só o nome da variável aparece.
 
 O token está no `.env`.
 
-### Linhas 300 a 301
+### Linhas 223 a 224
 
 ```python
     cfg = config.preparar(config.carregar_bruto())
@@ -851,7 +672,7 @@ O token está no `.env`.
 
 Recarrega e confere que o nome e o horário padrão vieram certos.
 
-### Linhas 304 a 308
+### Linhas 227 a 231
 
 ```python
 def test_empresa_sem_nome_nao_salva():
@@ -863,7 +684,7 @@ def test_empresa_sem_nome_nao_salva():
 
 Empresa sem nome não passa na validação.
 
-### Linhas 311 a 313
+### Linhas 234 a 236
 
 ```python
 def test_lugar_curto_prefere_municipio():
@@ -873,7 +694,7 @@ def test_lugar_curto_prefere_municipio():
 
 Testa o nome curto do lugar: prefere o município ao distrito.
 
-### Linha 316
+### Linha 239
 
 ```python
 def test_slack_pula_canal_apagado_e_dm_sem_permissao(cfg):
@@ -881,7 +702,7 @@ def test_slack_pula_canal_apagado_e_dm_sem_permissao(cfg):
 
 Testa a resiliência do Slack.
 
-### Linha 317
+### Linha 240
 
 ```python
     con = SlackConector("Empresa", {"token_env": "T_SLACK", "canais": ["CAPAGADO", "C1"], "incluir_dms": True}, cfg)
@@ -889,7 +710,7 @@ Testa a resiliência do Slack.
 
 Um canal apagado, um bom e as DMs ligadas.
 
-### Linha 318
+### Linha 241
 
 ```python
     agora = datetime.now().timestamp()
@@ -897,7 +718,7 @@ Um canal apagado, um bom e as DMs ligadas.
 
 Hora atual.
 
-### Linhas 320 a 323
+### Linhas 243 a 246
 
 ```python
     def historico(req):
@@ -908,7 +729,7 @@ Hora atual.
 
 Histórico: erro para o canal apagado e uma mensagem para o bom.
 
-### Linhas 324 a 329
+### Linhas 247 a 252
 
 ```python
     con.client = cliente({
@@ -921,7 +742,7 @@ Histórico: erro para o canal apagado e uma mensagem para o bom.
 
 As outras rotas: nome do canal com erro, DMs sem permissão (`missing_scope`) e nome do usuário.
 
-### Linhas 330 a 333
+### Linhas 253 a 256
 
 ```python
     itens = con.coletar()
@@ -932,7 +753,7 @@ As outras rotas: nome do canal com erro, DMs sem permissão (`missing_scope`) e 
 
 O canal bom continuou funcionando, e os avisos contam o canal apagado e a falta do token de usuário.
 
-### Linha 336
+### Linha 259
 
 ```python
 def test_limpar_resumo_esconde_itens_e_lembra(monkeypatch, tmp_path):
@@ -940,7 +761,7 @@ def test_limpar_resumo_esconde_itens_e_lembra(monkeypatch, tmp_path):
 
 Testa o botão de limpar.
 
-### Linhas 337 a 339
+### Linhas 260 a 262
 
 ```python
     from pixeldigest import core
@@ -950,7 +771,7 @@ Testa o botão de limpar.
 
 Aponta as pastas de dados para a temporária.
 
-### Linhas 340 a 343
+### Linhas 263 a 266
 
 ```python
     m = core.Motor(config.carregar(demo=True))
@@ -961,7 +782,7 @@ Aponta as pastas de dados para a temporária.
 
 Cria o motor em modo demonstração, monta o resumo e guarda o total e a chave do primeiro item.
 
-### Linhas 344 a 345
+### Linhas 267 a 268
 
 ```python
     m.limpar([primeiro])                          # o "x" de um item só
@@ -970,7 +791,7 @@ Cria o motor em modo demonstração, monta o resumo e guarda o total e a chave d
 
 Tira um item: sobra um a menos.
 
-### Linhas 346 a 347
+### Linhas 269 a 270
 
 ```python
     m.limpar()                                    # botão "Limpar"
@@ -979,7 +800,7 @@ Tira um item: sobra um a menos.
 
 Limpa tudo: lista vazia.
 
-### Linhas 348 a 350
+### Linhas 271 a 273
 
 ```python
     m2 = core.Motor(config.carregar(demo=True))   # abriu de novo: continua limpo
@@ -989,7 +810,7 @@ Limpa tudo: lista vazia.
 
 Um motor novo (como se o programa tivesse sido reaberto) continua com a lista vazia, porque as chaves foram salvas.
 
-### Linha 353
+### Linha 276
 
 ```python
 def test_nao_abre_duas_copias():
@@ -997,7 +818,7 @@ def test_nao_abre_duas_copias():
 
 Testa a trava de instância única.
 
-### Linha 354
+### Linha 277
 
 ```python
     from pixeldigest import __main__ as principal
@@ -1005,7 +826,7 @@ Testa a trava de instância única.
 
 Importa o módulo principal.
 
-### Linha 355
+### Linha 278
 
 ```python
     porta = 47391 + 7                             # outra porta: o app de verdade pode estar aberto
@@ -1013,7 +834,7 @@ Importa o módulo principal.
 
 Usa outra porta para não bater no programa real, que pode estar aberto.
 
-### Linhas 356 a 357
+### Linhas 279 a 280
 
 ```python
     assert principal.ja_esta_aberto(porta) is False
@@ -1022,7 +843,7 @@ Usa outra porta para não bater no programa real, que pode estar aberto.
 
 A primeira cópia consegue a porta.
 
-### Linha 358
+### Linha 281
 
 ```python
     assert principal.ja_esta_aberto(porta) is True     # a 2ª percebe e desiste
@@ -1030,7 +851,7 @@ A primeira cópia consegue a porta.
 
 A segunda percebe que já está aberto.
 
-### Linha 359
+### Linha 282
 
 ```python
     primeira.close()
@@ -1038,7 +859,7 @@ A segunda percebe que já está aberto.
 
 Libera a porta.
 
-### Linha 362
+### Linha 285
 
 ```python
 # ---------- e-mails, IA e menos requisições ----------
@@ -1046,7 +867,7 @@ Libera a porta.
 
 Comentário: e-mails, IA e menos requisições.
 
-### Linha 363
+### Linha 286
 
 ```python
 def test_texto_do_email_tira_citacao():
@@ -1054,7 +875,7 @@ def test_texto_do_email_tira_citacao():
 
 Testa a extração do texto do e-mail.
 
-### Linhas 364 a 368
+### Linhas 287 a 291
 
 ```python
     import base64
@@ -1066,7 +887,7 @@ Testa a extração do texto do e-mail.
 
 Monta um e-mail com o corpo em Base64 e uma citação de resposta antiga.
 
-### Linha 369
+### Linha 292
 
 ```python
     assert texto_do_email(payload) == "Oi Felipe, Preciso da aprovação até sexta."
@@ -1074,7 +895,7 @@ Monta um e-mail com o corpo em Base64 e uma citação de resposta antiga.
 
 O texto final não tem a citação.
 
-### Linha 372
+### Linha 295
 
 ```python
 def test_resumo_email_com_ia_e_reaproveita(monkeypatch, tmp_path):
@@ -1082,7 +903,7 @@ def test_resumo_email_com_ia_e_reaproveita(monkeypatch, tmp_path):
 
 Testa o resumo com IA e o reaproveitamento.
 
-### Linhas 373 a 376
+### Linhas 296 a 299
 
 ```python
     import sys
@@ -1093,7 +914,7 @@ Testa o resumo com IA e o reaproveitamento.
 
 Imports e cache na pasta temporária.
 
-### Linha 377
+### Linha 300
 
 ```python
     chamadas = []
@@ -1101,7 +922,7 @@ Imports e cache na pasta temporária.
 
 Lista das chamadas feitas.
 
-### Linhas 379 a 383
+### Linhas 302 a 306
 
 ```python
     class Resposta:
@@ -1113,7 +934,7 @@ Lista das chamadas feitas.
 
 Resposta falsa no formato do SDK: um bloco de texto com o JSON do resumo.
 
-### Linhas 385 a 391
+### Linhas 308 a 314
 
 ```python
     class Cliente:
@@ -1127,7 +948,7 @@ Resposta falsa no formato do SDK: um bloco de texto com o JSON do resumo.
 
 Cliente falso: `messages.create` guarda os argumentos e devolve a resposta.
 
-### Linhas 392 a 394
+### Linhas 315 a 317
 
 ```python
     falso = types.SimpleNamespace(Anthropic=Cliente, AuthenticationError=type("A", (Exception,), {}),
@@ -1137,7 +958,7 @@ Cliente falso: `messages.create` guarda os argumentos e devolve a resposta.
 
 Módulo `anthropic` falso, colocado no lugar do verdadeiro em `sys.modules`. Assim o teste não usa internet nem chave.
 
-### Linhas 395 a 396
+### Linhas 318 a 319
 
 ```python
     msgs = [{"id": "1", "de": "Financeiro", "assunto": "NF", "quando": 1794016409, "texto": "aprovar até sexta",
@@ -1146,7 +967,7 @@ Módulo `anthropic` falso, colocado no lugar do verdadeiro em `sys.modules`. Ass
 
 Um e-mail de exemplo.
 
-### Linhas 397 a 398
+### Linhas 320 a 321
 
 ```python
     r = resumo_email.resumir("felipe@x.com", msgs, "sk-ant-teste", "claude-opus-5-5")
@@ -1155,7 +976,7 @@ Um e-mail de exemplo.
 
 O resumo veio da IA com a ação certa.
 
-### Linhas 399 a 401
+### Linhas 322 a 324
 
 ```python
     kw = chamadas[0]
@@ -1165,7 +986,7 @@ O resumo veio da IA com a ação certa.
 
 Confere o modelo e que a resposta foi pedida em JSON com schema.
 
-### Linhas 402 a 403
+### Linhas 325 a 326
 
 ```python
     resumo_email.resumir("felipe@x.com", msgs, "sk-ant-teste", "claude-opus-5-5")
@@ -1174,7 +995,7 @@ Confere o modelo e que a resposta foi pedida em JSON com schema.
 
 Pedindo de novo com os mesmos e-mails, a IA não é chamada outra vez.
 
-### Linhas 406 a 411
+### Linhas 329 a 334
 
 ```python
 def test_resumo_email_sem_chave_faz_resumo_simples():
@@ -1187,7 +1008,7 @@ def test_resumo_email_sem_chave_faz_resumo_simples():
 
 Sem chave, o resumo é o simples, com "remetente: assunto".
 
-### Linha 414
+### Linha 337
 
 ```python
 def test_motor_so_busca_fonte_com_novidade(monkeypatch, tmp_path):
@@ -1195,7 +1016,7 @@ def test_motor_so_busca_fonte_com_novidade(monkeypatch, tmp_path):
 
 Testa que o motor só busca uma fonte quando há novidade.
 
-### Linhas 415 a 419
+### Linhas 338 a 342
 
 ```python
     from pixeldigest import core
@@ -1207,7 +1028,7 @@ Testa que o motor só busca uma fonte quando há novidade.
 
 Pastas temporárias, motor de demonstração e busca completa inicial.
 
-### Linhas 420 a 428
+### Linhas 343 a 351
 
 ```python
     contagem = {"coletar": 0}
@@ -1223,7 +1044,7 @@ Pastas temporárias, motor de demonstração e busca completa inicial.
 
 Conta as chamadas a `coletar` e faz a fonte dizer que não há novidade.
 
-### Linhas 429 a 431
+### Linhas 352 a 354
 
 ```python
     fonte.proxima = 0
@@ -1233,7 +1054,7 @@ Conta as chamadas a `coletar` e faz a fonte dizer que não há novidade.
 
 Força a hora da conferência: sem novidade, nenhuma coleta.
 
-### Linhas 432 a 435
+### Linhas 355 a 358
 
 ```python
     fonte.conector.tem_novidade = lambda: True
@@ -1244,13 +1065,13 @@ Força a hora da conferência: sem novidade, nenhuma coleta.
 
 Agora com novidade: uma coleta.
 
-### Linhas 438 a 444
+### Linhas 361 a 367
 
 ```python
 def test_empresa_desligada_nao_monta_conectores(cfg):
     cfg["demo"] = False
     cfg["empresas"] = [{"nome": "Outra Empresa", "ativa": False, "cor": "#fff",
-                        "conectores": [{"tipo": "microsoft", "client_id": "x"}]}]
+                        "conectores": [{"tipo": "slack", "token_env": "T_SLACK"}]}]
     from pixeldigest import connectors
     conectores, erros = connectors.montar(cfg)
     assert conectores == [] and erros == []
@@ -1258,7 +1079,7 @@ def test_empresa_desligada_nao_monta_conectores(cfg):
 
 Empresa desligada não cria conectores nem erros.
 
-### Linha 447
+### Linha 370
 
 ```python
 # ---------- tela responsiva ("media queries") ----------
@@ -1266,7 +1087,7 @@ Empresa desligada não cria conectores nem erros.
 
 Comentário: tela responsiva.
 
-### Linhas 448 a 452
+### Linhas 371 a 375
 
 ```python
 def test_orientacao_automatica_segue_a_janela():
@@ -1278,7 +1099,7 @@ def test_orientacao_automatica_segue_a_janela():
 
 Orientação automática segue a janela; a fixa ignora a janela.
 
-### Linha 455
+### Linha 378
 
 ```python
 def test_viewport_converte_clique_da_janela_para_tela_logica():
@@ -1286,7 +1107,7 @@ def test_viewport_converte_clique_da_janela_para_tela_logica():
 
 Testa a conversão do clique.
 
-### Linhas 456 a 459
+### Linhas 379 a 382
 
 ```python
     from pixeldigest.ui import tela
@@ -1297,7 +1118,7 @@ Testa a conversão do clique.
 
 Tela vertical ampliada 1,5 vez: o centro da janela é o centro da tela lógica.
 
-### Linhas 460 a 461
+### Linhas 383 a 384
 
 ```python
     v.ajustar((1280, 720), (1280, 1000))                 # sobra faixa preta em cima e embaixo
@@ -1306,7 +1127,7 @@ Tela vertical ampliada 1,5 vez: o centro da janela é o centro da tela lógica.
 
 Janela mais alta que a proporção: sobram 140 pixels de faixa preta em cima, e o ponto (0, 140) da janela é o canto da tela lógica.
 
-### Linha 464
+### Linha 387
 
 ```python
 def test_cena_vertical_e_ceu_cinza_com_chuva():
@@ -1314,7 +1135,7 @@ def test_cena_vertical_e_ceu_cinza_com_chuva():
 
 Testa o cenário vertical e o céu cinza com chuva.
 
-### Linhas 465 a 469
+### Linhas 388 a 392
 
 ```python
     import os
@@ -1326,7 +1147,7 @@ Testa o cenário vertical e o céu cinza com chuva.
 
 Driver de vídeo falso e inicialização do pygame.
 
-### Linhas 470 a 471
+### Linhas 393 a 394
 
 ```python
     c = Cena(180, 320)
@@ -1335,7 +1156,7 @@ Driver de vídeo falso e inicialização do pygame.
 
 O cenário vertical desenha no tamanho certo.
 
-### Linhas 472 a 474
+### Linhas 395 a 397
 
 ```python
     c.definir_clima(preset="chuva")

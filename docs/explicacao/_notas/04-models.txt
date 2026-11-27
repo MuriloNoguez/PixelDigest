@@ -42,13 +42,9 @@ Previsão das próximas horas. `field(default_factory=list)` cria uma lista nova
 Outra propriedade: é trovoada quando o código WMO é 95 ou mais.
 @63-68
 Converte o clima em dicionário para o JSON: datas viram texto ISO e a intensidade calculada é incluída, arredondada para 2 casas.
-@71-76
-Classe `Horario`: um horário livre sugerido para reunião, com início, fim e a confiança (o Microsoft Graph devolve uma porcentagem de chance de todos poderem).
-@79-87
-Classe `PedidoReuniao`: guarda um pedido de reunião recebido no Teams: empresa, conversa, nome e e-mail da pessoa, o texto da mensagem e os horários sugeridos.
-@90-96
+@71-77
 Classe `Digest`: o resumo do dia inteiro. Tem a hora em que foi gerado, a lista de itens, o clima e a lista de erros. Os erros são as fontes que falharam; o resumo sai mesmo assim com o resto.
-@98-102
+@79-83
 Agrupa os itens por empresa num dicionário `{"Acme": [itens...]}`. `setdefault` cria a lista vazia na primeira vez que a empresa aparece.
-@104-110
+@85-91
 Converte o resumo inteiro para dicionário (é isso que vai para o arquivo `data/digest-AAAA-MM-DD.json`). Cada item e o clima usam o próprio `to_dict`.

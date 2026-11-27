@@ -345,14 +345,3 @@ def get_json(service, url, **kwargs):
 ```
 
 Atalho para GET que já converte a resposta de JSON para dicionário Python (`.json()`).
-
-### Linhas 86 a 89
-
-```python
-def post_json(service, url, payload, **kwargs):
-    """Atalho: POST com corpo JSON que devolve o JSON da resposta (ou {} se vazio)."""
-    resp = request(service, "POST", url, json=payload, **kwargs)
-    return resp.json() if resp.content else {}
-```
-
-Atalho para POST com corpo JSON. Se a resposta vier vazia (alguns serviços respondem 204 sem corpo), devolve `{}` em vez de quebrar tentando ler JSON.

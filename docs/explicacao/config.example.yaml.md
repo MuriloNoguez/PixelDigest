@@ -43,41 +43,27 @@ clima:
 
 Local do clima: endereço mostrado e coordenadas (preenchidas pela busca de endereço).
 
-### Linhas 13 a 16
+### Linhas 13 a 15
 
 ```yaml
 horarios:
   inicio_dia: '07:00'
   fim_dia: '18:00'
-  expediente: ['09:00', '18:00']
 ```
 
-Horários: bom dia, fim do expediente e o expediente (uma lista de dois horários). As aspas garantem que "07:00" seja lido como texto, não como número.
+Horários: bom dia e fim do expediente. As aspas garantem que "07:00" seja lido como texto, não como número.
 
-### Linhas 17 a 20
+### Linhas 16 a 18
 
 ```yaml
 notificacoes:
   discord: true
   celular: true
-  ouvir_alarme: true
 ```
 
-Notificações ligadas: Discord, celular e alarme.
+Notificações ligadas: Discord e celular.
 
-### Linhas 21 a 25
-
-```yaml
-reunioes:
-  duracao_padrao: 30
-  dias_para_frente: 3
-  responder_no_teams: false
-  palavras: [reunião, reuniao, call, meet, meeting, conversar, alinhar, papo]
-```
-
-Regras de reunião: duração padrão, dias à frente, resposta automática no Teams desligada e as palavras que indicam pedido (uma lista em uma linha, entre colchetes).
-
-### Linha 26
+### Linha 19
 
 ```yaml
 empresas:
@@ -85,7 +71,7 @@ empresas:
 
 Lista de empresas. Cada item começa com `-`.
 
-### Linhas 27 a 28
+### Linhas 20 a 21
 
 ```yaml
 - nome: Minha Empresa
@@ -94,7 +80,7 @@ Lista de empresas. Cada item começa com `-`.
 
 Primeira empresa: nome e cor.
 
-### Linha 29
+### Linha 22
 
 ```yaml
   conectores:
@@ -102,7 +88,7 @@ Primeira empresa: nome e cor.
 
 Lista de serviços da empresa.
 
-### Linhas 30 a 34
+### Linhas 23 a 27
 
 ```yaml
   - tipo: slack
@@ -114,7 +100,7 @@ Lista de serviços da empresa.
 
 Slack: só o NOME da variável do token (`token_env`), nunca o token. O comentário lembra que o valor fica no `.env`. Depois, o id do usuário, os canais e as DMs.
 
-### Linhas 35 a 37
+### Linhas 28 a 30
 
 ```yaml
   - tipo: clickup
@@ -124,7 +110,7 @@ Slack: só o NOME da variável do token (`token_env`), nunca o token. O comentá
 
 ClickUp: nome da variável do token e o id do workspace.
 
-### Linhas 38 a 41
+### Linhas 31 a 34
 
 ```yaml
   - tipo: gmail
@@ -135,26 +121,23 @@ ClickUp: nome da variável do token e o id do workspace.
 
 Gmail: arquivo de credenciais (na pasta `tokens/`, fora do GitHub), nome da conta e agenda ligada.
 
-### Linhas 42 a 43
+### Linhas 35 a 36
 
 ```yaml
-- nome: Outra Empresa
+- nome: Pessoal
   cor: '#7ad67a'
 ```
 
-Segunda empresa, com outra cor.
+Segunda "empresa", a conta pessoal, com outra cor.
 
-### Linhas 44 a 51
+### Linhas 37 a 41
 
 ```yaml
   conectores:
-  - tipo: microsoft
-    client_id: 00000000-0000-0000-0000-000000000000
-    tenant: organizations
-    email: true
+  - tipo: gmail
+    credenciais: tokens/google-cliente-minha_empresa.json
+    conta: pessoal
     agenda: true
-    teams: true
-    agendador: true
 ```
 
-Microsoft (Outlook e Teams): client id do app no Azure (aqui um valor zerado de exemplo), tenant e as partes usadas, incluindo o agendador.
+Gmail pessoal: pode usar o mesmo arquivo de credenciais do Google, mas com outra conta (`conta: pessoal`), então cada login fica num arquivo separado em `tokens/`.

@@ -1,7 +1,7 @@
 """O motor: roda em segundo plano, liga os gatilhos às ações.
 
-    gatilho (horário, novidade numa fonte, alarme, comando na tela)
-        -> processamento (coletar, ordenar, resumir e-mails, achar horário livre)
+    gatilho (horário, novidade numa fonte, comando na tela)
+        -> processamento (coletar, ordenar, resumir e-mails)
             -> saída (evento para a tela + Discord + celular + arquivo JSON)
 
 Para não repetir requisições à toa:
@@ -25,16 +25,13 @@ from datetime import datetime
 from . import connectors, digest, net, resumo_email
 from .config import DATA, ConfigError
 from .connectors import weather
-from .connectors.demo import pedido_demo
-from .meetings import Agendador, eh_pedido, rotulo
 from .notify import Notificador
-from .phone import OuvinteAlarme
 from .scheduler import Agenda, Diario, Intervalo
 
 log = logging.getLogger(__name__)
 
 # De quanto em quanto tempo (segundos) cada tipo de fonte é conferido
-INTERVALOS = {"gmail": 120, "slack": 600, "clickup": 900, "zoom": 1800, "microsoft": 900}
+INTERVALOS = {"gmail": 120, "slack": 600, "clickup": 900}
 
 
 class Fonte:
@@ -65,9 +62,6 @@ class Motor(threading.Thread):
         self.clima = None
         self.resumo = None
         self.resumos_email = {}               # conta -> resumo dos e-mails (IA)
-        self.agendador = self._montar_agendador()
-        self.ultima_checagem_teams = datetime.now().astimezone()
-        self.alarme = OuvinteAlarme(self._alarme_tocou)
 
         self.agenda = Agenda()
         h = cfg["horarios"]
@@ -76,16 +70,8 @@ class Motor(threading.Thread):
         self.agenda.adicionar(Intervalo("clima", 30 * 60, self.atualizar_clima))
         self.agenda.adicionar(Intervalo("fontes", 30, self.conferir_fontes))
         self.agenda.adicionar(Intervalo("pendentes", 5 * 60, self.notificador.reenviar_pendentes))
-        if self.agendador and not cfg["demo"]:
-            self.agenda.adicionar(Intervalo("teams", 60, self.checar_teams))
 
-    # ---------- montagem ----------
-    def _montar_agendador(self):
-        for c in self.conectores:
-            if c.tipo == "microsoft" and getattr(c, "usar", {}).get("agendador"):
-                return Agendador(self.cfg, c)
-        return None
-
+    # ---------- itens tirados do resumo ----------
     @staticmethod
     def _ler_limpos():
         try:
@@ -204,58 +190,9 @@ class Motor(threading.Thread):
         self.avisar(titulo, texto, "#6b5bd6", tags=["crescent_moon"])
         self.emitir("fim_do_dia")
 
-    def checar_teams(self):
-        desde, self.ultima_checagem_teams = self.ultima_checagem_teams, datetime.now().astimezone()
-        try:
-            mensagens = self.agendador.conector.mensagens_novas(desde)
-        except net.ApiError as exc:
-            self.ultima_checagem_teams = desde       # tenta o mesmo intervalo na próxima
-            self.emitir("erro", texto=str(exc))
-            return
-        for msg in mensagens:
-            if eh_pedido(msg["texto"], self.cfg["reunioes"]["palavras"]):
-                self.tratar_pedido(msg)
-
-    def tratar_pedido(self, msg):
-        try:
-            pedido = self.agendador.de_mensagem(msg)
-        except (net.ApiError, ValueError) as exc:
-            self.emitir("erro", texto=f"pedido de reunião de {msg['nome']}: {exc}")
-            return
-        opcoes = "\n".join(f"• {rotulo(h)}" for h in pedido.horarios)
-        self.avisar(f"📅 {pedido.pessoa} pediu reunião", f"\"{pedido.texto[:150]}\"\n\nHorários livres para vocês dois:\n{opcoes}",
-                    self.cores.get(pedido.empresa, "#7ad67a"), tags=["calendar"], prioridade=4)
-        self.emitir("proposta", proposta={"pessoa": pedido.pessoa, "email": pedido.email,
-                                          "assunto": f"Reunião com {pedido.pessoa}", "horarios": pedido.horarios,
-                                          "chat_id": pedido.chat_id, "origem": "teams", "texto": pedido.texto})
-
-    def _alarme_tocou(self, titulo, mensagem):
-        self.emitir("alarme", titulo=titulo, texto=mensagem)
-
     # ---------- comandos vindos da tela ----------
     def _comando(self, tipo, dados):
-        if tipo == "reuniao":
-            if not self.agendador:
-                self.emitir("erro", texto="o agendador precisa de uma empresa com Outlook + Teams ativa")
-                return
-            try:
-                proposta = self.agendador.de_comando(dados["texto"])
-            except (net.ApiError, ValueError) as exc:
-                self.emitir("erro", texto=str(exc))
-                return
-            proposta["origem"] = "comando"
-            self.emitir("proposta", proposta=proposta)
-        elif tipo == "confirmar":
-            p, h = dados["proposta"], dados["horario"]
-            try:
-                link = self.agendador.confirmar(p["email"], p["pessoa"], h, p["assunto"])
-            except net.ApiError as exc:
-                self.emitir("erro", texto=str(exc))
-                return
-            self.emitir("agendado", pessoa=p["pessoa"], horario=h, assunto=p["assunto"])
-            self.avisar("✅ Reunião agendada", f"{p['assunto']}\n{rotulo(h)} com {p['pessoa']}",
-                        "#7ad67a", tags=["white_check_mark"], url=link)
-        elif tipo == "limpar":
+        if tipo == "limpar":
             self.limpar(dados.get("chaves"))
         elif tipo == "atualizar":
             self.atualizar_clima()
@@ -269,20 +206,13 @@ class Motor(threading.Thread):
             self.bom_dia()
         elif acao == "fim_do_dia":
             self.fim_do_dia()
-        elif acao == "pedido" and self.agendador:
-            self.tratar_pedido(pedido_demo(datetime.now()))
-        elif acao == "alarme":
-            self._alarme_tocou("Alarme", "Hora de acordar! (simulado)")
 
     def encerrar(self):
-        """Para o motor e o ouvinte do alarme (usado ao salvar novas configurações)."""
+        """Para o motor (usado ao salvar novas configurações)."""
         self.parar.set()
-        self.alarme.parar.set()
 
     # ---------- laço principal ----------
     def run(self):
-        if self.cfg["notificacoes"]["ouvir_alarme"] and self.alarme.configurado():
-            self.alarme.start()
         anterior = digest.carregar_hoje()          # mostra na hora o último resumo de hoje
         if anterior:
             anterior.itens = [i for i in anterior.itens if i.chave() not in self.limpos]

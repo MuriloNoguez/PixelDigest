@@ -13,7 +13,7 @@ Abas (barra fixa embaixo, na horizontal e na vertical):
 - Início:       relógio, clima com previsão, próximo compromisso e contadores do dia;
 - Resumo do dia: tudo que chegou das empresas (Slack, ClickUp, e-mails...), com Limpar;
 - E-mails:      resumo dos e-mails com IA, uma aba por conta;
-- Agenda:       compromissos de hoje e amanhã (Google, Zoom, Outlook) e o agendador;
+- Agenda:       compromissos de hoje e amanhã (Google Agenda);
 - Configurar:   abre a tela de Configurações.
 
 Tamanho: o app desenha numa tela lógica (1280x720 na horizontal, 720x1280 na
@@ -79,20 +79,12 @@ Importa a configuração e o conversor de cor.
 ### Linha 26
 
 ```python
-from ..meetings import interpretar, rotulo
-```
-
-Importa a interpretação do comando de reunião (para a prévia ao digitar) e a formatação de horário.
-
-### Linha 27
-
-```python
 from ..models import ALTA, URGENTE
 ```
 
 Importa as prioridades.
 
-### Linha 28
+### Linha 27
 
 ```python
 from . import effects, font, icons, tela
@@ -100,15 +92,15 @@ from . import effects, font, icons, tela
 
 Importa os módulos de animação, fontes, ícones e tela.
 
-### Linha 29
+### Linha 28
 
 ```python
-from .effects import Agendado, Alarme, BomDia, FimDia, Toast
+from .effects import BomDia, FimDia, Toast
 ```
 
 Importa as classes de animação usadas aqui.
 
-### Linha 30
+### Linha 29
 
 ```python
 from .scene import PRESETS, Cena
@@ -116,7 +108,7 @@ from .scene import PRESETS, Cena
 
 Importa os climas da demonstração e o cenário.
 
-### Linha 31
+### Linha 30
 
 ```python
 from .settings import TelaConfig
@@ -124,7 +116,7 @@ from .settings import TelaConfig
 
 Importa a tela de Configurações.
 
-### Linhas 33 a 35
+### Linhas 32 a 34
 
 ```python
 DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
@@ -134,16 +126,15 @@ MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "a
 
 Nomes dos dias da semana e dos meses em português, para a data por extenso.
 
-### Linhas 36 a 37
+### Linha 35
 
 ```python
-NOMES_SERVICO = {"slack": "Slack", "clickup": "ClickUp", "gmail": "Gmail", "microsoft": "Outlook/Teams",
-                 "zoom": "Zoom", "google_agenda": "Google", "outlook": "Outlook"}
+NOMES_SERVICO = {"slack": "Slack", "clickup": "ClickUp", "gmail": "Gmail", "google_agenda": "Google"}
 ```
 
-Nome amigável de cada fonte.
+Nome amigável de cada fonte (o Google Agenda aparece só como "Google").
 
-### Linha 38
+### Linha 36
 
 ```python
 COR_PRIO = {URGENTE: (255, 84, 84), ALTA: (255, 176, 60)}
@@ -151,7 +142,7 @@ COR_PRIO = {URGENTE: (255, 84, 84), ALTA: (255, 176, 60)}
 
 Cor da faixa de prioridade (vermelho para urgente, laranja para alta).
 
-### Linha 39
+### Linha 37
 
 ```python
 BRANCO, CINZA, AMARELO, VERDE, VERMELHO, AZUL = (240, 242, 248), (150, 156, 178), (255, 205, 80), (90, 200, 110), (255, 95, 95), (90, 170, 255)
@@ -159,7 +150,7 @@ BRANCO, CINZA, AMARELO, VERDE, VERMELHO, AZUL = (240, 242, 248), (150, 156, 178)
 
 Cores usadas na tela, numa linha só com atribuição múltipla.
 
-### Linha 40
+### Linha 38
 
 ```python
 SOMBRA = (8, 10, 18)
@@ -167,15 +158,7 @@ SOMBRA = (8, 10, 18)
 
 Cor da sombra dos textos.
 
-### Linha 41
-
-```python
-EXEMPLO = "reunião com Ana amanhã 30min"
-```
-
-Exemplo mostrado no campo de reunião vazio.
-
-### Linhas 42 a 43
+### Linhas 39 a 40
 
 ```python
 ABAS = [("inicio", "Início", "casa"), ("resumo", "Resumo", "lista"), ("emails", "E-mails", "email"),
@@ -184,7 +167,7 @@ ABAS = [("inicio", "Início", "casa"), ("resumo", "Resumo", "lista"), ("emails",
 
 Abas da barra de navegação: chave, texto e ícone.
 
-### Linha 46
+### Linha 43
 
 ```python
 _paineis = {}
@@ -192,7 +175,7 @@ _paineis = {}
 
 Cache dos painéis escuros.
 
-### Linha 49
+### Linha 46
 
 ```python
 def painel(superficie, rect, alpha=170, borda=None):
@@ -200,7 +183,7 @@ def painel(superficie, rect, alpha=170, borda=None):
 
 Desenha um painel escuro semitransparente.
 
-### Linha 50
+### Linha 47
 
 ```python
     """Fundo escuro semitransparente. A Surface é reaproveitada (não cria uma nova a cada quadro)."""
@@ -208,7 +191,7 @@ Desenha um painel escuro semitransparente.
 
 Docstring: a superfície é reaproveitada para não criar uma nova a cada quadro.
 
-### Linhas 51 a 57
+### Linhas 48 a 54
 
 ```python
     chave = (rect.w, rect.h, alpha)
@@ -222,7 +205,7 @@ Docstring: a superfície é reaproveitada para não criar uma nova a cada quadro
 
 Procura no cache pelo tamanho e transparência; se não existir, cria (esvaziando o cache se passar de 60).
 
-### Linha 58
+### Linha 55
 
 ```python
     superficie.blit(caixa, rect.topleft)
@@ -230,7 +213,7 @@ Procura no cache pelo tamanho e transparência; se não existir, cria (esvaziand
 
 Desenha o painel.
 
-### Linhas 59 a 60
+### Linhas 56 a 57
 
 ```python
     if borda:
@@ -239,7 +222,7 @@ Desenha o painel.
 
 Borda opcional.
 
-### Linha 63
+### Linha 60
 
 ```python
 def erro_amigavel(texto):
@@ -247,7 +230,7 @@ def erro_amigavel(texto):
 
 Transforma uma mensagem de erro técnica numa mensagem amigável.
 
-### Linha 64
+### Linha 61
 
 ```python
     """'Minha Empresa / slack: falta a chave PD_...' -> ('Minha Empresa · Slack', 'falta configurar a chave')."""
@@ -255,7 +238,7 @@ Transforma uma mensagem de erro técnica numa mensagem amigável.
 
 Docstring com exemplo.
 
-### Linha 65
+### Linha 62
 
 ```python
     origem, _, motivo = texto.partition(": ")
@@ -263,7 +246,7 @@ Docstring com exemplo.
 
 Separa a origem do motivo no primeiro ": ". `partition` devolve três partes: antes, o separador e depois.
 
-### Linhas 66 a 68
+### Linhas 63 a 65
 
 ```python
     if " / " in origem:
@@ -273,7 +256,7 @@ Separa a origem do motivo no primeiro ": ". `partition` devolve três partes: an
 
 Se a origem é "Empresa / tipo", troca por "Empresa · Nome do serviço".
 
-### Linhas 69 a 77
+### Linhas 66 a 74
 
 ```python
     m = motivo.lower()
@@ -289,7 +272,7 @@ Se a origem é "Empresa / tipo", troca por "Empresa · Nome do serviço".
 
 Traduz o motivo para uma frase curta conforme palavras-chave: falta login, falta chave, chave recusada ou serviço fora do ar.
 
-### Linha 78
+### Linha 75
 
 ```python
     return origem, motivo or texto
@@ -297,7 +280,7 @@ Traduz o motivo para uma frase curta conforme palavras-chave: falta login, falta
 
 Devolve origem e motivo.
 
-### Linha 81
+### Linha 78
 
 ```python
 class App:
@@ -305,7 +288,7 @@ class App:
 
 Classe da janela principal.
 
-### Linha 82
+### Linha 79
 
 ```python
     def __init__(self, cfg, motor, janela=None, demo_forcado=False):
@@ -313,7 +296,7 @@ Classe da janela principal.
 
 Construtor.
 
-### Linhas 83 a 87
+### Linhas 80 a 84
 
 ```python
         self.cfg = cfg
@@ -325,7 +308,7 @@ Construtor.
 
 Guarda configuração, motor, modo demonstração, se o `--demo` veio da linha de comando e o nome.
 
-### Linhas 88 a 89
+### Linhas 85 a 86
 
 ```python
         self.janela_fixa = janela is not None  # imagens do README usam uma janela fixa
@@ -334,7 +317,7 @@ Guarda configuração, motor, modo demonstração, se o `--demo` veio da linha d
 
 Se recebeu uma janela pronta (imagens do README), usa ela; senão cria a janela.
 
-### Linha 90
+### Linha 87
 
 ```python
         pygame.display.set_caption("PixelDigest" + (" (demonstração)" if self.demo else ""))
@@ -342,7 +325,7 @@ Se recebeu uma janela pronta (imagens do README), usa ela; senão cria a janela.
 
 Título da janela.
 
-### Linha 91
+### Linha 88
 
 ```python
         self.relogio = pygame.time.Clock()
@@ -350,7 +333,7 @@ Título da janela.
 
 Relógio que controla os quadros por segundo.
 
-### Linhas 92 a 94
+### Linhas 89 a 91
 
 ```python
         self.orientacao = None
@@ -360,7 +343,7 @@ Relógio que controla os quadros por segundo.
 
 Calcula o layout pela primeira vez.
 
-### Linha 95
+### Linha 92
 
 ```python
         self.pagina = "inicio"
@@ -368,7 +351,7 @@ Calcula o layout pela primeira vez.
 
 Aba inicial.
 
-### Linha 96
+### Linha 93
 
 ```python
         self.efeitos, self.toasts = [], []
@@ -376,7 +359,7 @@ Aba inicial.
 
 Animações e avisos ativos.
 
-### Linha 97
+### Linha 94
 
 ```python
         self.resumo, self.cores, self.clima = None, {}, None
@@ -384,23 +367,15 @@ Animações e avisos ativos.
 
 Resumo atual, cores das empresas e clima.
 
-### Linha 98
+### Linha 95
 
 ```python
-        self.proposta = None
+        self.status = ""
 ```
 
-Proposta de reunião aberta.
+Mensagem de status (ex.: "atualizando…"), mostrada ao lado da hora da última atualização.
 
-### Linha 99
-
-```python
-        self.texto, self.status = "", ""
-```
-
-Texto digitado no campo de reunião e mensagem de status.
-
-### Linhas 100 a 101
+### Linhas 96 a 97
 
 ```python
         self.preset = None            # demo: clima forçado (F6)
@@ -409,7 +384,7 @@ Texto digitado no campo de reunião e mensagem de status.
 
 Clima forçado e horas adiantadas (atalhos da demonstração).
 
-### Linha 102
+### Linha 98
 
 ```python
         self.rolagem = {"resumo": 0, "emails": 0, "agenda": 0}
@@ -417,7 +392,7 @@ Clima forçado e horas adiantadas (atalhos da demonstração).
 
 Rolagem de cada aba.
 
-### Linha 103
+### Linha 99
 
 ```python
         self.alvos = []               # (retângulo, ação) clicáveis deste quadro
@@ -425,7 +400,7 @@ Rolagem de cada aba.
 
 Lista dos retângulos clicáveis deste quadro e a ação de cada um.
 
-### Linha 104
+### Linha 100
 
 ```python
         self.dica = None              # texto completo do item embaixo do mouse
@@ -433,7 +408,7 @@ Lista dos retângulos clicáveis deste quadro e a ação de cada um.
 
 Texto da dica que aparece ao passar o mouse.
 
-### Linha 105
+### Linha 101
 
 ```python
         self.config_tela = None       # tela de Configurações, quando aberta
@@ -441,7 +416,7 @@ Texto da dica que aparece ao passar o mouse.
 
 Tela de Configurações, quando aberta.
 
-### Linha 106
+### Linha 102
 
 ```python
         self.atualizado = None
@@ -449,7 +424,7 @@ Tela de Configurações, quando aberta.
 
 Hora da última atualização.
 
-### Linha 107
+### Linha 103
 
 ```python
         self.confirmar_limpar = -99999  # momento do 1º clique em "Limpar" (precisa clicar 2 vezes)
@@ -457,7 +432,7 @@ Hora da última atualização.
 
 Momento do primeiro clique em "Limpar tudo". Começa num valor muito negativo para o botão não abrir já pedindo confirmação.
 
-### Linhas 108 a 109
+### Linhas 104 a 105
 
 ```python
         self.resumos_email = {}       # conta -> {"resumo", "pontos", "gerado", "fonte"}
@@ -466,7 +441,7 @@ Momento do primeiro clique em "Limpar tudo". Começa num valor muito negativo pa
 
 Resumos dos e-mails por conta e a conta escolhida.
 
-### Linha 110
+### Linha 106
 
 ```python
         self.rodando = True
@@ -474,7 +449,7 @@ Resumos dos e-mails por conta e a conta escolhida.
 
 Laço principal ligado.
 
-### Linha 112
+### Linha 108
 
 ```python
     # ---------- janela, orientação e layout (as "media queries") ----------
@@ -482,7 +457,7 @@ Laço principal ligado.
 
 Comentário: janela, orientação e layout.
 
-### Linha 113
+### Linha 109
 
 ```python
     def _criar_janela(self):
@@ -490,7 +465,7 @@ Comentário: janela, orientação e layout.
 
 Cria a janela.
 
-### Linhas 114 a 115
+### Linhas 110 a 111
 
 ```python
         t = self.cfg.get("tela", {})
@@ -499,7 +474,7 @@ Cria a janela.
 
 Lê a resolução configurada.
 
-### Linhas 116 a 117
+### Linhas 112 a 113
 
 ```python
         if t.get("tela_cheia"):
@@ -508,7 +483,7 @@ Lê a resolução configurada.
 
 Tela cheia: `(0, 0)` usa a resolução do monitor.
 
-### Linha 118
+### Linha 114
 
 ```python
         return pygame.display.set_mode(tamanho, pygame.RESIZABLE)
@@ -516,7 +491,7 @@ Tela cheia: `(0, 0)` usa a resolução do monitor.
 
 Senão, janela redimensionável (`RESIZABLE`).
 
-### Linha 120
+### Linha 116
 
 ```python
     def aplicar_layout(self):
@@ -524,7 +499,7 @@ Senão, janela redimensionável (`RESIZABLE`).
 
 Monta o layout.
 
-### Linha 121
+### Linha 117
 
 ```python
         """Escolhe horizontal/vertical pela configuração (ou pelo formato da janela) e monta as áreas."""
@@ -532,7 +507,7 @@ Monta o layout.
 
 Docstring.
 
-### Linha 122
+### Linha 118
 
 ```python
         nova = tela.orientacao(self.cfg.get("tela", {}), self.janela.get_size())
@@ -540,7 +515,7 @@ Docstring.
 
 Decide a orientação.
 
-### Linhas 123 a 124
+### Linhas 119 a 120
 
 ```python
         if nova == self.orientacao:
@@ -549,7 +524,7 @@ Decide a orientação.
 
 Se não mudou, não faz nada.
 
-### Linhas 125 a 127
+### Linhas 121 a 123
 
 ```python
         self.orientacao = nova
@@ -559,7 +534,7 @@ Se não mudou, não faz nada.
 
 Guarda e cria a tela lógica no tamanho dessa orientação.
 
-### Linhas 128 a 131
+### Linhas 124 a 127
 
 ```python
         vertical = nova == "vertical"
@@ -570,7 +545,7 @@ Guarda e cria a tela lógica no tamanho dessa orientação.
 
 Medidas que mudam com a orientação: altura da barra de navegação, altura do topo e margem.
 
-### Linha 132
+### Linha 128
 
 ```python
         self.r_nav = pygame.Rect(0, lh - self.nav_h, lw, self.nav_h)
@@ -578,7 +553,7 @@ Medidas que mudam com a orientação: altura da barra de navegação, altura do 
 
 Retângulo da barra de navegação, embaixo.
 
-### Linha 133
+### Linha 129
 
 ```python
         self.r_conteudo = pygame.Rect(m, self.topo_h + 12, lw - 2 * m, lh - self.topo_h - 12 - self.nav_h - 12)
@@ -586,7 +561,7 @@ Retângulo da barra de navegação, embaixo.
 
 Retângulo do conteúdo: entre o topo e a barra, com margens.
 
-### Linhas 134 a 135
+### Linhas 130 a 131
 
 ```python
         antigo = self.cena
@@ -595,7 +570,7 @@ Retângulo do conteúdo: entre o topo e a barra, com margens.
 
 Cria o cenário com um quarto do tamanho (será ampliado 4 vezes).
 
-### Linhas 136 a 138
+### Linhas 132 a 134
 
 ```python
         if antigo is not None:                           # mantém o clima que já estava na tela
@@ -605,7 +580,7 @@ Cria o cenário com um quarto do tamanho (será ampliado 4 vezes).
 
 Se já existia um cenário, mantém o clima que estava na tela.
 
-### Linhas 139 a 141
+### Linhas 135 a 137
 
 ```python
         effects.CX, effects.LARGURA_TELA = lw // 2, lw
@@ -615,7 +590,7 @@ Se já existia um cenário, mantém o clima que estava na tela.
 
 Ajusta as animações ao novo tamanho (centro, largura, altura do banner e dos avisos).
 
-### Linhas 143 a 145
+### Linhas 139 a 141
 
 ```python
     def redimensionou(self):
@@ -625,7 +600,7 @@ Ajusta as animações ao novo tamanho (centro, largura, altura do banner e dos a
 
 Quando a janela é redimensionada: pega a superfície nova e recalcula o layout (a "media query").
 
-### Linha 147
+### Linha 143
 
 ```python
     # ---------- configurações ----------
@@ -633,7 +608,7 @@ Quando a janela é redimensionada: pega a superfície nova e recalcula o layout 
 
 Comentário: configurações.
 
-### Linhas 148 a 150
+### Linhas 144 a 146
 
 ```python
     def abrir_config(self, primeira_vez=False, aba=0):
@@ -643,7 +618,7 @@ Comentário: configurações.
 
 Abre a tela de Configurações numa aba.
 
-### Linha 152
+### Linha 148
 
 ```python
     def recarregar(self):
@@ -651,7 +626,7 @@ Abre a tela de Configurações numa aba.
 
 Recarrega tudo depois de salvar.
 
-### Linha 153
+### Linha 149
 
 ```python
         """Depois de salvar: lê a configuração nova, ajusta a janela e reinicia o Motor."""
@@ -659,7 +634,7 @@ Recarrega tudo depois de salvar.
 
 Docstring.
 
-### Linha 154
+### Linha 150
 
 ```python
         from ..core import Motor
@@ -667,7 +642,7 @@ Docstring.
 
 Importa o Motor.
 
-### Linha 155
+### Linha 151
 
 ```python
         tela_antes = dict(self.cfg.get("tela", {}))
@@ -675,7 +650,7 @@ Importa o Motor.
 
 Guarda as opções de tela de antes.
 
-### Linha 156
+### Linha 152
 
 ```python
         self.motor.encerrar()
@@ -683,7 +658,7 @@ Guarda as opções de tela de antes.
 
 Para o motor antigo.
 
-### Linhas 157 a 158
+### Linhas 153 a 154
 
 ```python
         self.cfg = config.carregar(demo=self.demo_forcado)
@@ -692,7 +667,7 @@ Para o motor antigo.
 
 Carrega a configuração nova.
 
-### Linhas 159 a 160
+### Linhas 155 a 156
 
 ```python
         if not self.janela_fixa and self.cfg.get("tela") != tela_antes:
@@ -701,7 +676,7 @@ Carrega a configuração nova.
 
 Se as opções de tela mudaram, recria a janela.
 
-### Linhas 161 a 162
+### Linhas 157 a 158
 
 ```python
         self.orientacao = None
@@ -710,7 +685,7 @@ Se as opções de tela mudaram, recria a janela.
 
 Força recalcular o layout.
 
-### Linha 163
+### Linha 159
 
 ```python
         pygame.display.set_caption("PixelDigest" + (" (demonstração)" if self.demo else ""))
@@ -718,15 +693,15 @@ Força recalcular o layout.
 
 Atualiza o título.
 
-### Linha 164
+### Linha 160
 
 ```python
-        self.resumo, self.clima, self.proposta, self.preset = None, None, None, None
+        self.resumo, self.clima, self.preset = None, None, None
 ```
 
 Limpa o estado antigo.
 
-### Linhas 165 a 166
+### Linhas 161 a 162
 
 ```python
         self.motor = Motor(self.cfg)
@@ -735,7 +710,7 @@ Limpa o estado antigo.
 
 Cria e liga um motor novo com a configuração nova.
 
-### Linha 167
+### Linha 163
 
 ```python
         self.toasts.append(Toast("Configurações salvas", "carregando as informações…", VERDE))
@@ -743,7 +718,7 @@ Cria e liga um motor novo com a configuração nova.
 
 Aviso de que as configurações foram salvas.
 
-### Linha 169
+### Linha 165
 
 ```python
     # ---------- eventos que vêm do Motor ----------
@@ -751,7 +726,7 @@ Aviso de que as configurações foram salvas.
 
 Comentário: eventos do Motor.
 
-### Linha 170
+### Linha 166
 
 ```python
     def receber(self):
@@ -759,7 +734,7 @@ Comentário: eventos do Motor.
 
 Lê todos os eventos que chegaram.
 
-### Linhas 171 a 175
+### Linhas 167 a 171
 
 ```python
         while True:
@@ -771,7 +746,7 @@ Lê todos os eventos que chegaram.
 
 Tira da fila sem esperar; quando vazia, termina.
 
-### Linhas 176 a 179
+### Linhas 172 a 175
 
 ```python
             if tipo == "clima":
@@ -782,7 +757,7 @@ Tira da fila sem esperar; quando vazia, termina.
 
 Clima: guarda e passa para o cenário (a menos que um clima de demonstração esteja forçado).
 
-### Linhas 180 a 183
+### Linhas 176 a 179
 
 ```python
             elif tipo == "resumo":
@@ -793,7 +768,7 @@ Clima: guarda e passa para o cenário (a menos que um clima de demonstração es
 
 Resumo: guarda, anota a hora e limpa o status.
 
-### Linhas 184 a 185
+### Linhas 180 a 181
 
 ```python
             elif tipo == "bom_dia":
@@ -802,7 +777,7 @@ Resumo: guarda, anota a hora e limpa o status.
 
 Bom dia: começa a animação.
 
-### Linhas 186 a 188
+### Linhas 182 a 184
 
 ```python
             elif tipo == "fim_do_dia":
@@ -812,7 +787,7 @@ Bom dia: começa a animação.
 
 Fim do dia: acende as janelas e começa a animação.
 
-### Linhas 189 a 190
+### Linhas 185 a 186
 
 ```python
             elif tipo == "toast":
@@ -821,31 +796,7 @@ Fim do dia: acende as janelas e começa a animação.
 
 Aviso: cria um toast com a cor da empresa.
 
-### Linhas 191 a 196
-
-```python
-            elif tipo == "proposta":
-                self.proposta = d["proposta"]
-                self.pagina = "agenda"
-                self.status = ""
-                if d["proposta"].get("origem") == "teams":
-                    self.toasts.append(Toast("Pedido de reunião no Teams", d["proposta"]["pessoa"], (122, 214, 122)))
-```
-
-Proposta de reunião: guarda, vai para a aba Agenda e, se veio do Teams, mostra um aviso.
-
-### Linhas 197 a 200
-
-```python
-            elif tipo == "agendado":
-                self.proposta = None
-                self.status = ""
-                self.efeitos.append(Agendado(d["pessoa"].split()[0], rotulo(d["horario"]), d["assunto"]))
-```
-
-Reunião agendada: fecha a proposta e mostra a animação com o primeiro nome da pessoa.
-
-### Linhas 201 a 204
+### Linhas 187 a 190
 
 ```python
             elif tipo == "emails":
@@ -856,16 +807,7 @@ Reunião agendada: fecha a proposta e mostra a animação com o primeiro nome da
 
 Resumos de e-mail: guarda e, se a conta escolhida não existe, escolhe a primeira.
 
-### Linhas 205 a 206
-
-```python
-            elif tipo == "alarme":
-                self.efeitos.append(Alarme(d["titulo"], d["texto"]))
-```
-
-Alarme: mostra a animação.
-
-### Linhas 207 a 209
+### Linhas 191 a 193
 
 ```python
             elif tipo == "erro":
@@ -875,7 +817,7 @@ Alarme: mostra a animação.
 
 Erro: mostra um aviso vermelho.
 
-### Linha 211
+### Linha 195
 
 ```python
     # ---------- teclado e mouse ----------
@@ -883,7 +825,7 @@ Erro: mostra um aviso vermelho.
 
 Comentário: teclado e mouse.
 
-### Linha 212
+### Linha 196
 
 ```python
     def tratar(self, ev):
@@ -891,15 +833,7 @@ Comentário: teclado e mouse.
 
 Trata um evento.
 
-### Linha 213
-
-```python
-        alarme = next((e for e in self.efeitos if isinstance(e, Alarme)), None)
-```
-
-Procura um alarme ativo.
-
-### Linhas 214 a 215
+### Linhas 197 a 198
 
 ```python
         if ev.type == pygame.QUIT:
@@ -908,7 +842,7 @@ Procura um alarme ativo.
 
 Fechar a janela encerra o laço.
 
-### Linhas 216 a 219
+### Linhas 199 a 202
 
 ```python
         elif self.config_tela:
@@ -919,29 +853,7 @@ Fechar a janela encerra o laço.
 
 Com as Configurações abertas, o evento vai para elas.
 
-### Linhas 220 a 221
-
-```python
-        elif alarme and ev.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
-            alarme.fechar()                       # qualquer tecla desliga o alarme
-```
-
-Com alarme tocando, qualquer tecla ou clique desliga.
-
-### Linhas 222 a 227
-
-```python
-        elif ev.type == pygame.TEXTINPUT:
-            if self.pagina != "agenda" or not self.motor.agendador:
-                return                            # só a Agenda tem campo de texto
-            if self.proposta and not self.texto and ev.text in "123":
-                return                            # 1-3 escolhe horário (tratado no KEYDOWN)
-            self.texto = (self.texto + ev.text)[:90]
-```
-
-Texto digitado: só vale na aba Agenda com agendador. As teclas 1 a 3 com proposta aberta escolhem horário (tratadas em outro lugar). O texto é limitado a 90 caracteres.
-
-### Linhas 228 a 230
+### Linhas 203 a 205
 
 ```python
         elif ev.type == pygame.MOUSEWHEEL and self.r_conteudo.collidepoint(tela.mouse_pos()):
@@ -951,7 +863,7 @@ Texto digitado: só vale na aba Agenda com agendador. As teclas 1 a 3 com propos
 
 Rodinha do mouse sobre o conteúdo: rola a aba atual.
 
-### Linhas 231 a 235
+### Linhas 206 a 210
 
 ```python
         elif ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
@@ -963,7 +875,7 @@ Rodinha do mouse sobre o conteúdo: rola a aba atual.
 
 Clique: procura de trás para frente o retângulo clicado (o último desenhado está por cima) e executa a ação.
 
-### Linhas 236 a 237
+### Linhas 211 a 212
 
 ```python
         elif ev.type == pygame.KEYDOWN:
@@ -972,7 +884,7 @@ Clique: procura de trás para frente o retângulo clicado (o último desenhado e
 
 Outras teclas.
 
-### Linhas 239 a 243
+### Linhas 214 a 218
 
 ```python
     def ir(self, pagina):
@@ -984,7 +896,7 @@ Outras teclas.
 
 Vai para uma aba (ou abre as Configurações).
 
-### Linha 245
+### Linha 220
 
 ```python
     def tecla(self, ev):
@@ -992,77 +904,26 @@ Vai para uma aba (ou abre as Configurações).
 
 Trata as teclas.
 
-### Linhas 246 a 247
+### Linha 221
 
 ```python
         k = ev.key
-        digitando = self.pagina == "agenda" and self.texto
 ```
 
-Tecla e se está digitando na Agenda.
+Guarda a tecla apertada.
 
-### Linhas 248 a 249
-
-```python
-        if k == pygame.K_ESCAPE:
-            self.proposta, self.texto = None, ""
-```
-
-Esc fecha a proposta e limpa o texto.
-
-### Linhas 250 a 251
+### Linhas 222 a 225
 
 ```python
-        elif k == pygame.K_BACKSPACE and digitando:
-            self.texto = self.texto[:-1]
-```
-
-Backspace apaga.
-
-### Linhas 252 a 254
-
-```python
-        elif k == pygame.K_v and ev.mod & pygame.KMOD_CTRL and self.pagina == "agenda":
-            from .widgets import area_de_transferencia
-            self.texto = (self.texto + area_de_transferencia().strip())[:90]
-```
-
-Ctrl+V cola no campo de reunião.
-
-### Linhas 255 a 258
-
-```python
-        elif k in (pygame.K_RETURN, pygame.K_KP_ENTER) and digitando:
-            self.motor.comandos.put(("reuniao", {"texto": self.texto.strip()}))
-            self.status = "procurando horários livres…"
-            self.texto = ""
-```
-
-Enter manda o comando de reunião para o Motor e mostra o status.
-
-### Linhas 259 a 262
-
-```python
-        elif self.proposta and not self.texto and pygame.K_1 <= k <= pygame.K_3:
-            i = k - pygame.K_1
-            if i < len(self.proposta["horarios"]):
-                self.confirmar(self.proposta["horarios"][i])
-```
-
-Teclas 1, 2 e 3 confirmam o horário correspondente.
-
-### Linhas 263 a 266
-
-```python
-        elif k in (pygame.K_LEFT, pygame.K_RIGHT) and not digitando:
+        if k in (pygame.K_LEFT, pygame.K_RIGHT):
             abas = [a for a, _, _ in ABAS if a != "config"]
             i = abas.index(self.pagina) + (1 if k == pygame.K_RIGHT else -1)
             self.pagina = abas[i % len(abas)]
 ```
 
-Setas trocam de aba em círculo.
+Setas para a esquerda e para a direita trocam de aba em círculo (o `%` volta para a primeira depois da última).
 
-### Linhas 267 a 270
+### Linhas 226 a 229
 
 ```python
         elif k == pygame.K_F10:
@@ -1073,18 +934,18 @@ Setas trocam de aba em círculo.
 
 F10 abre as Configurações e F5 atualiza.
 
-### Linhas 271 a 274
+### Linhas 230 a 233
 
 ```python
         elif self.demo:
-            acoes = {pygame.K_F1: "bom_dia", pygame.K_F2: "fim_do_dia", pygame.K_F3: "pedido", pygame.K_F4: "alarme"}
+            acoes = {pygame.K_F1: "bom_dia", pygame.K_F2: "fim_do_dia"}
             if k in acoes:
                 self.motor.comandos.put(("demo", {"acao": acoes[k]}))
 ```
 
-Na demonstração, F1 a F4 disparam as ações pelo Motor (os mesmos caminhos do uso real).
+Na demonstração, F1 (bom dia) e F2 (fim do expediente) disparam as ações pelo Motor (os mesmos caminhos do uso real).
 
-### Linhas 275 a 279
+### Linhas 234 a 238
 
 ```python
             elif k == pygame.K_F6:
@@ -1096,7 +957,7 @@ Na demonstração, F1 a F4 disparam as ações pelo Motor (os mesmos caminhos do
 
 F6 troca o clima da demonstração em círculo (incluindo voltar ao clima real) e avisa.
 
-### Linhas 280 a 281
+### Linhas 239 a 240
 
 ```python
             elif k == pygame.K_F7:
@@ -1105,7 +966,7 @@ F6 troca o clima da demonstração em círculo (incluindo voltar ao clima real) 
 
 F7 adianta o relógio em 3 horas.
 
-### Linha 283
+### Linha 242
 
 ```python
     def limpar_tudo(self):
@@ -1113,7 +974,7 @@ F7 adianta o relógio em 3 horas.
 
 Limpar tudo.
 
-### Linhas 284 a 288
+### Linhas 243 a 247
 
 ```python
         if pygame.time.get_ticks() - self.confirmar_limpar < 4000:
@@ -1125,7 +986,7 @@ Limpar tudo.
 
 Se o segundo clique veio em menos de 4 segundos, manda o comando, zera a rolagem e avisa.
 
-### Linhas 289 a 290
+### Linhas 248 a 249
 
 ```python
         else:
@@ -1134,7 +995,7 @@ Se o segundo clique veio em menos de 4 segundos, manda o comando, zera a rolagem
 
 Senão, guarda o momento do primeiro clique (o botão passa a mostrar "Confirmar?").
 
-### Linhas 292 a 295
+### Linhas 251 a 254
 
 ```python
     def dispensar(self, item):
@@ -1145,7 +1006,7 @@ Senão, guarda o momento do primeiro clique (o botão passa a mostrar "Confirmar
 
 Tira um item: manda o comando ao Motor e já remove da tela, para sumir na hora.
 
-### Linhas 297 a 299
+### Linhas 256 a 258
 
 ```python
     def atualizar(self):
@@ -1155,17 +1016,7 @@ Tira um item: manda o comando ao Motor e já remove da tela, para sumir na hora.
 
 Manda o comando de atualizar.
 
-### Linhas 301 a 303
-
-```python
-    def confirmar(self, horario):
-        self.motor.comandos.put(("confirmar", {"proposta": self.proposta, "horario": horario}))
-        self.status = "agendando…"
-```
-
-Manda a confirmação de um horário.
-
-### Linha 305
+### Linha 260
 
 ```python
     # ---------- utilidades de desenho ----------
@@ -1173,7 +1024,7 @@ Manda a confirmação de um horário.
 
 Comentário: utilidades de desenho.
 
-### Linhas 306 a 307
+### Linhas 261 a 262
 
 ```python
     def agora(self):
@@ -1182,7 +1033,7 @@ Comentário: utilidades de desenho.
 
 Hora atual mais o deslocamento da demonstração.
 
-### Linhas 309 a 312
+### Linhas 264 a 267
 
 ```python
     def escrever(self, texto, x, y, escala=2, cor=BRANCO, familia="texto", sombra=SOMBRA):
@@ -1193,7 +1044,7 @@ Hora atual mais o deslocamento da demonstração.
 
 Escreve um texto e devolve a largura.
 
-### Linhas 314 a 316
+### Linhas 269 a 271
 
 ```python
     def centralizado(self, texto, cx, y, escala=2, cor=BRANCO, familia="texto", sombra=SOMBRA):
@@ -1203,7 +1054,7 @@ Escreve um texto e devolve a largura.
 
 Escreve um texto centralizado.
 
-### Linha 318
+### Linha 273
 
 ```python
     def botao(self, rect, texto, cor, acao, cheio=False):
@@ -1211,7 +1062,7 @@ Escreve um texto centralizado.
 
 Botão grande.
 
-### Linhas 319 a 324
+### Linhas 274 a 279
 
 ```python
         sobre = rect.collidepoint(tela.mouse_pos())
@@ -1224,7 +1075,7 @@ Botão grande.
 
 Painel com borda; com o mouse em cima fica preenchido e o texto escuro.
 
-### Linha 325
+### Linha 280
 
 ```python
         self.alvos.append((rect, acao))
@@ -1232,7 +1083,7 @@ Painel com borda; com o mouse em cima fica preenchido e o texto escuro.
 
 Registra o retângulo e a ação para o clique.
 
-### Linhas 327 a 333
+### Linhas 282 a 288
 
 ```python
     def botao_pequeno(self, rect, texto, cor, acao):
@@ -1246,7 +1097,7 @@ Registra o retângulo e a ação para o clique.
 
 Botão pequeno, mesma ideia.
 
-### Linhas 335 a 342
+### Linhas 290 a 297
 
 ```python
     def paragrafo(self, texto, x, y, largura, escala=2, cor=(220, 224, 236), max_linhas=99):
@@ -1261,7 +1112,7 @@ Botão pequeno, mesma ideia.
 
 Parágrafo com limite de linhas: se passar, a última linha é cortada com reticências.
 
-### Linha 344
+### Linha 299
 
 ```python
     def cabecalho_painel(self, area, titulo, direita=""):
@@ -1269,7 +1120,7 @@ Parágrafo com limite de linhas: se passar, a última linha é cortada com retic
 
 Cabeçalho das abas.
 
-### Linha 345
+### Linha 300
 
 ```python
         """Título da aba dentro do painel + texto à direita. Devolve o y onde começa o conteúdo."""
@@ -1277,7 +1128,7 @@ Cabeçalho das abas.
 
 Docstring.
 
-### Linha 346
+### Linha 301
 
 ```python
         painel(self.tela, area, 175 + int(55 * self.cena.escuro))
@@ -1285,7 +1136,7 @@ Docstring.
 
 Painel do fundo, mais escuro quando o tempo está escuro (para o texto continuar legível).
 
-### Linhas 347 a 350
+### Linhas 302 a 305
 
 ```python
         self.escrever(titulo, area.x + 16, area.y + 14, 2, BRANCO, "titulo", sombra=None)
@@ -1296,7 +1147,7 @@ Painel do fundo, mais escuro quando o tempo está escuro (para o texto continuar
 
 Título e texto à direita.
 
-### Linha 351
+### Linha 306
 
 ```python
         return area.y + 48
@@ -1304,7 +1155,7 @@ Título e texto à direita.
 
 Devolve onde o conteúdo começa.
 
-### Linhas 353 a 358
+### Linhas 308 a 313
 
 ```python
     def noite(self, agora):
@@ -1317,7 +1168,7 @@ Devolve onde o conteúdo começa.
 
 Diz se é noite: pelo nascer e pôr do sol reais ou, sem clima, entre 18h e 6h.
 
-### Linhas 360 a 363
+### Linhas 315 a 318
 
 ```python
     def codigo_clima(self):
@@ -1328,7 +1179,7 @@ Diz se é noite: pelo nascer e pôr do sol reais ou, sem clima, entre 18h e 6h.
 
 Código do clima atual (do preset da demonstração ou do clima real).
 
-### Linhas 365 a 366
+### Linhas 320 a 321
 
 ```python
     def data_extenso(self, agora):
@@ -1337,7 +1188,7 @@ Código do clima atual (do preset da demonstração ou do clima real).
 
 Data por extenso, como "Segunda-feira, 10 de novembro".
 
-### Linha 368
+### Linha 323
 
 ```python
     # ---------- topo (abas internas) ----------
@@ -1345,7 +1196,7 @@ Data por extenso, como "Segunda-feira, 10 de novembro".
 
 Comentário: topo.
 
-### Linha 369
+### Linha 324
 
 ```python
     def desenhar_topo(self, agora):
@@ -1353,7 +1204,7 @@ Comentário: topo.
 
 Desenha a barra do topo.
 
-### Linhas 370 a 372
+### Linhas 325 a 327
 
 ```python
         lw = self.tela.get_width()
@@ -1363,7 +1214,7 @@ Desenha a barra do topo.
 
 Painel e linha.
 
-### Linhas 373 a 374
+### Linhas 328 a 329
 
 ```python
         w = self.escrever(f"{agora:%H:%M}", 18, 10, 4, BRANCO, "titulo")
@@ -1372,7 +1223,7 @@ Painel e linha.
 
 Hora grande e data.
 
-### Linhas 375 a 382
+### Linhas 330 a 337
 
 ```python
         x = lw - 18
@@ -1387,7 +1238,7 @@ Hora grande e data.
 
 À direita, temperatura e ícone do clima.
 
-### Linhas 383 a 385
+### Linhas 338 a 340
 
 ```python
         if self.status:
@@ -1397,7 +1248,7 @@ Hora grande e data.
 
 Mensagem de status em amarelo.
 
-### Linha 387
+### Linha 342
 
 ```python
     # ---------- aba Início ----------
@@ -1405,7 +1256,7 @@ Mensagem de status em amarelo.
 
 Comentário: aba Início.
 
-### Linhas 388 a 393
+### Linhas 343 a 348
 
 ```python
     def proximo_evento(self, agora):
@@ -1418,7 +1269,7 @@ Comentário: aba Início.
 
 Próximo compromisso de hoje: o evento futuro mais próximo (`min` com `default=None` se não houver).
 
-### Linha 395
+### Linha 350
 
 ```python
     def contadores(self, agora):
@@ -1426,7 +1277,7 @@ Próximo compromisso de hoje: o evento futuro mais próximo (`min` com `default=
 
 Contadores da aba Início.
 
-### Linhas 396 a 400
+### Linhas 351 a 355
 
 ```python
         itens = self.resumo.itens if self.resumo else []
@@ -1438,7 +1289,7 @@ Contadores da aba Início.
 
 Conta urgentes, compromissos de hoje, tarefas e pontos de e-mail com prioridade alta.
 
-### Linhas 401 a 402
+### Linhas 356 a 357
 
 ```python
         return [("Urgentes", urgentes, VERMELHO, "resumo"), ("E-mails importantes", importantes, AMARELO, "emails"),
@@ -1447,7 +1298,7 @@ Conta urgentes, compromissos de hoje, tarefas e pontos de e-mail com prioridade 
 
 Devolve cada contador com texto, valor, cor e a aba para onde leva ao clicar.
 
-### Linha 404
+### Linha 359
 
 ```python
     def pagina_inicio(self, agora):
@@ -1455,7 +1306,7 @@ Devolve cada contador com texto, valor, cor e a aba para onde leva ao clicar.
 
 Desenha a aba Início.
 
-### Linhas 405 a 406
+### Linhas 360 a 361
 
 ```python
         c = self.r_conteudo
@@ -1464,7 +1315,7 @@ Desenha a aba Início.
 
 Atalhos.
 
-### Linhas 407 a 417
+### Linhas 362 a 372
 
 ```python
         if vertical:
@@ -1482,7 +1333,7 @@ Atalhos.
 
 Vertical: relógio enorme centralizado, data, clima com 4 horas de previsão, cartão do próximo compromisso, contadores em 2 colunas e a linha de status, um embaixo do outro.
 
-### Linhas 418 a 427
+### Linhas 373 a 382
 
 ```python
         else:
@@ -1499,17 +1350,17 @@ Vertical: relógio enorme centralizado, data, clima com 4 horas de previsão, ca
 
 Horizontal: à esquerda relógio, data e clima com 6 horas; à direita próximo compromisso, contadores e status.
 
-### Linhas 428 a 430
+### Linhas 383 a 385
 
 ```python
         if self.demo:
-            dica = "DEMO · F1 bom dia · F2 18h · F3 pedido · F4 alarme · F6 clima · F7 +3h · setas trocam de aba"
+            dica = "DEMO · F1 bom dia · F2 18h · F6 clima · F7 +3h · setas trocam de aba"
             self.centralizado(font.cortar(dica, c.w - 20, 1), c.centerx, c.bottom - 22, 1, BRANCO)
 ```
 
 Na demonstração, mostra a lista de atalhos embaixo.
 
-### Linha 432
+### Linha 387
 
 ```python
     def bloco_clima(self, r, agora, previsao):
@@ -1517,7 +1368,7 @@ Na demonstração, mostra a lista de atalhos embaixo.
 
 Bloco do clima.
 
-### Linhas 433 a 437
+### Linhas 388 a 392
 
 ```python
         if self.preset:
@@ -1529,7 +1380,7 @@ Bloco do clima.
 
 Clima de demonstração: ícone e nome.
 
-### Linhas 438 a 440
+### Linhas 393 a 395
 
 ```python
         if not self.clima:
@@ -1539,7 +1390,7 @@ Clima de demonstração: ícone e nome.
 
 Sem clima ainda: "buscando...".
 
-### Linhas 441 a 446
+### Linhas 396 a 401
 
 ```python
         cl = self.clima
@@ -1552,7 +1403,7 @@ Sem clima ainda: "buscando...".
 
 Ícone, temperatura grande, descrição, mínima, máxima, chance de chuva e cidade.
 
-### Linhas 447 a 450
+### Linhas 402 a 405
 
 ```python
         y = r.y + 112
@@ -1563,7 +1414,7 @@ Sem clima ainda: "buscando...".
 
 Previsão das próximas horas.
 
-### Linha 451
+### Linha 406
 
 ```python
         passo = r.w // n
@@ -1571,7 +1422,7 @@ Previsão das próximas horas.
 
 Largura de cada coluna.
 
-### Linhas 452 a 459
+### Linhas 407 a 414
 
 ```python
         for i, (hora, temp, cod, prob) in enumerate(cl.proximas[:n]):
@@ -1586,7 +1437,7 @@ Largura de cada coluna.
 
 Para cada hora: a hora, o ícone (de noite antes das 6h e depois das 19h), a temperatura e a chance de chuva (azul se 30% ou mais).
 
-### Linha 461
+### Linha 416
 
 ```python
     def cartao_proximo(self, r, agora):
@@ -1594,7 +1445,7 @@ Para cada hora: a hora, o ícone (de noite antes das 6h e depois das 19h), a tem
 
 Cartão do próximo compromisso.
 
-### Linhas 462 a 465
+### Linhas 417 a 420
 
 ```python
         painel(self.tela, r, 190)
@@ -1605,7 +1456,7 @@ Cartão do próximo compromisso.
 
 Painel, ícone e título.
 
-### Linhas 466 a 467
+### Linhas 421 a 422
 
 ```python
         if not prox:
@@ -1614,7 +1465,7 @@ Painel, ícone e título.
 
 Sem compromisso: avisa.
 
-### Linhas 468 a 476
+### Linhas 423 a 431
 
 ```python
         else:
@@ -1630,7 +1481,7 @@ Sem compromisso: avisa.
 
 Com compromisso: calcula quantos minutos faltam, escolhe a cor (vermelho até 15 min, amarelo até 1 hora, verde depois), desenha borda, "em X min" ou o horário, o título, e torna o cartão clicável para ir à Agenda.
 
-### Linha 477
+### Linha 432
 
 ```python
         return r.bottom
@@ -1638,7 +1489,7 @@ Com compromisso: calcula quantos minutos faltam, escolhe a cor (vermelho até 15
 
 Devolve onde o cartão termina.
 
-### Linha 479
+### Linha 434
 
 ```python
     def blocos_contadores(self, r, agora, colunas):
@@ -1646,7 +1497,7 @@ Devolve onde o cartão termina.
 
 Contadores.
 
-### Linhas 480 a 483
+### Linhas 435 a 438
 
 ```python
         dados = self.contadores(agora)
@@ -1657,7 +1508,7 @@ Contadores.
 
 Calcula linhas, largura e altura de cada bloco.
 
-### Linha 484
+### Linha 439
 
 ```python
         mouse = tela.mouse_pos()
@@ -1665,7 +1516,7 @@ Calcula linhas, largura e altura de cada bloco.
 
 Posição do mouse.
 
-### Linhas 485 a 491
+### Linhas 440 a 446
 
 ```python
         for i, (rot, n, cor, destino) in enumerate(dados):
@@ -1679,7 +1530,7 @@ Posição do mouse.
 
 Cada bloco: painel (mais claro com o mouse em cima), faixa colorida, número grande e texto. Clicar vai para a aba correspondente.
 
-### Linha 493
+### Linha 448
 
 ```python
     def linha_status(self, r):
@@ -1687,18 +1538,17 @@ Cada bloco: painel (mais claro com o mouse em cima), faixa colorida, número gra
 
 Linha de status.
 
-### Linhas 494 a 497
+### Linhas 449 a 451
 
 ```python
         n = self.cfg["notificacoes"]
         canais = [("Discord", n["discord"] and bool(os.getenv("DISCORD_WEBHOOK_URL"))),
-                  ("Celular", n["celular"] and bool(os.getenv("NTFY_TOPIC"))),
-                  ("Alarme", n["ouvir_alarme"] and getattr(self.motor.alarme, "conectado", False))]
+                  ("Celular", n["celular"] and bool(os.getenv("NTFY_TOPIC")))]
 ```
 
-Estado de cada canal: Discord, celular e alarme (este último pelo ouvinte conectado).
+Estado de cada canal: Discord e celular. Cada um está ligado se o interruptor estiver ativo e a chave existir no `.env`.
 
-### Linhas 498 a 501
+### Linhas 452 a 455
 
 ```python
         x = r.x + 4
@@ -1709,7 +1559,7 @@ Estado de cada canal: Discord, celular e alarme (este último pelo ouvinte conec
 
 Desenha uma bolinha verde ou cinza e o nome de cada canal.
 
-### Linhas 502 a 503
+### Linhas 456 a 457
 
 ```python
         info = "demonstração" if self.demo else (f"atualizado às {self.atualizado:%H:%M}" if self.atualizado else "carregando…")
@@ -1718,7 +1568,7 @@ Desenha uma bolinha verde ou cinza e o nome de cada canal.
 
 Hora da última atualização (ou o status).
 
-### Linha 504
+### Linha 458
 
 ```python
         self.botao(pygame.Rect(r.right - 150, r.y, 150, 46), "Atualizar", AZUL, self.atualizar)
@@ -1726,7 +1576,7 @@ Hora da última atualização (ou o status).
 
 Botão Atualizar.
 
-### Linha 506
+### Linha 460
 
 ```python
     # ---------- aba Resumo do dia ----------
@@ -1734,7 +1584,7 @@ Botão Atualizar.
 
 Comentário: aba Resumo do dia.
 
-### Linha 507
+### Linha 461
 
 ```python
     def pagina_resumo(self, agora):
@@ -1742,7 +1592,7 @@ Comentário: aba Resumo do dia.
 
 Desenha a aba Resumo.
 
-### Linhas 508 a 511
+### Linhas 462 a 465
 
 ```python
         area = self.r_conteudo
@@ -1753,7 +1603,7 @@ Desenha a aba Resumo.
 
 Itens, urgentes e cabeçalho.
 
-### Linhas 512 a 519
+### Linhas 466 a 473
 
 ```python
         if self.resumo and itens:
@@ -1768,7 +1618,7 @@ Itens, urgentes e cabeçalho.
 
 Com itens: botão "Limpar tudo" (vira "Confirmar?" em vermelho depois do primeiro clique) e o total de itens.
 
-### Linhas 520 a 522
+### Linhas 474 a 476
 
 ```python
         if not self.resumo:
@@ -1778,7 +1628,7 @@ Com itens: botão "Limpar tudo" (vira "Confirmar?" em vermelho depois do primeir
 
 Sem resumo ainda: "carregando...".
 
-### Linhas 523 a 527
+### Linhas 477 a 481
 
 ```python
         if not self.cfg["empresas"] and not self.demo:
@@ -1790,7 +1640,7 @@ Sem resumo ainda: "carregando...".
 
 Sem empresas: explica e oferece o botão para abrir as Configurações na aba Empresas.
 
-### Linhas 528 a 532
+### Linhas 482 a 486
 
 ```python
         erros = self.resumo.erros
@@ -1802,7 +1652,7 @@ Sem empresas: explica e oferece o botão para abrir as Configurações na aba Em
 
 Desenha a lista e, se houver fontes com erro, um rodapé com os erros.
 
-### Linha 534
+### Linha 488
 
 ```python
     def desenhar_lista(self, lista, agora):
@@ -1810,7 +1660,7 @@ Desenha a lista e, se houver fontes com erro, um rodapé com os erros.
 
 Desenha a lista do resumo.
 
-### Linha 535
+### Linha 489
 
 ```python
         """Itens agrupados por empresa, com ícone, horário e rolagem."""
@@ -1818,7 +1668,7 @@ Desenha a lista do resumo.
 
 Docstring.
 
-### Linhas 536 a 540
+### Linhas 490 a 494
 
 ```python
         x = lista.x + 16
@@ -1830,7 +1680,7 @@ Docstring.
 
 Monta uma lista plana com um título por empresa seguido dos itens dela.
 
-### Linhas 541 a 544
+### Linhas 495 a 498
 
 ```python
         if not linhas:
@@ -1841,7 +1691,7 @@ Monta uma lista plana com um título por empresa seguido dos itens dela.
 
 Lista vazia: mensagem.
 
-### Linhas 545 a 546
+### Linhas 499 a 500
 
 ```python
         altura_total = sum(36 if t == "empresa" else 32 for t, _, _ in linhas)
@@ -1850,7 +1700,7 @@ Lista vazia: mensagem.
 
 Altura total e limite da rolagem.
 
-### Linhas 547 a 548
+### Linhas 501 a 502
 
 ```python
         self.tela.set_clip(lista)
@@ -1859,7 +1709,7 @@ Altura total e limite da rolagem.
 
 Corta o desenho à área da lista e começa no topo menos a rolagem.
 
-### Linha 549
+### Linha 503
 
 ```python
         mouse = tela.mouse_pos()
@@ -1867,7 +1717,7 @@ Corta o desenho à área da lista e começa no topo menos a rolagem.
 
 Mouse.
 
-### Linhas 550 a 552
+### Linhas 504 a 506
 
 ```python
         for tipo, empresa, dado in linhas:
@@ -1877,7 +1727,7 @@ Mouse.
 
 Para cada linha; para quando passar do fim da área (não desenha o que não aparece).
 
-### Linha 553
+### Linha 507
 
 ```python
             cor = cor_rgb(self.cores.get(empresa, "#5ab0ff"))
@@ -1885,7 +1735,7 @@ Para cada linha; para quando passar do fim da área (não desenha o que não apa
 
 Cor da empresa.
 
-### Linhas 554 a 559
+### Linhas 508 a 513
 
 ```python
             if tipo == "empresa":
@@ -1898,7 +1748,7 @@ Cor da empresa.
 
 Título da empresa: faixa colorida com o nome e a quantidade.
 
-### Linhas 560 a 563
+### Linhas 514 a 517
 
 ```python
             it = dado
@@ -1909,7 +1759,7 @@ Título da empresa: faixa colorida com o nome e a quantidade.
 
 Item fora da área visível (acima): só soma a altura.
 
-### Linhas 564 a 566
+### Linhas 518 a 520
 
 ```python
             linha = pygame.Rect(x - 6, y, lista.w - 26, 30)
@@ -1919,7 +1769,7 @@ Item fora da área visível (acima): só soma a altura.
 
 Retângulo da linha, horário curto e largura disponível para o título.
 
-### Linhas 567 a 577
+### Linhas 521 a 531
 
 ```python
             if linha.collidepoint(mouse) and lista.collidepoint(mouse):
@@ -1937,7 +1787,7 @@ Retângulo da linha, horário curto e largura disponível para o título.
 
 Com o mouse em cima: destaca, torna clicável para abrir o link, mostra a dica com o título inteiro se ele foi cortado, e desenha o "×" que tira o item do resumo.
 
-### Linhas 578 a 580
+### Linhas 532 a 534
 
 ```python
             pygame.draw.rect(self.tela, COR_PRIO.get(it.prioridade, (70, 74, 92)), (x - 6, y + 3, 4, 24))
@@ -1947,7 +1797,7 @@ Com o mouse em cima: destaca, torna clicável para abrir o link, mostra a dica c
 
 Faixa de prioridade, ícone do tipo e título.
 
-### Linhas 581 a 583
+### Linhas 535 a 537
 
 ```python
             if q:
@@ -1957,7 +1807,7 @@ Faixa de prioridade, ícone do tipo e título.
 
 Horário à direita (vermelho se atrasado).
 
-### Linha 584
+### Linha 538
 
 ```python
             y += 32
@@ -1965,7 +1815,7 @@ Horário à direita (vermelho se atrasado).
 
 Próxima linha.
 
-### Linhas 585 a 586
+### Linhas 539 a 540
 
 ```python
         self.tela.set_clip(None)
@@ -1974,7 +1824,7 @@ Próxima linha.
 
 Libera o corte e desenha a barra de rolagem.
 
-### Linhas 588 a 592
+### Linhas 542 a 546
 
 ```python
     def barra_rolagem(self, area, altura_total, rolagem):
@@ -1986,7 +1836,7 @@ Libera o corte e desenha a barra de rolagem.
 
 Barra de rolagem proporcional (mínimo de 20 pixels).
 
-### Linhas 594 a 604
+### Linhas 548 a 558
 
 ```python
     @staticmethod
@@ -2004,7 +1854,7 @@ Barra de rolagem proporcional (mínimo de 20 pixels).
 
 Horário curto de um item: a hora (hoje), "atrasado" (tarefa de dia anterior), "amanhã" ou a data.
 
-### Linha 606
+### Linha 560
 
 ```python
     def desenhar_erros(self, rect, erros):
@@ -2012,7 +1862,7 @@ Horário curto de um item: a hora (hoje), "atrasado" (tarefa de dia anterior), "
 
 Rodapé dos erros.
 
-### Linhas 607 a 609
+### Linhas 561 a 563
 
 ```python
         pygame.draw.line(self.tela, (80, 60, 50), (rect.x + 12, rect.y), (rect.right - 12, rect.y), 1)
@@ -2022,7 +1872,7 @@ Rodapé dos erros.
 
 Linha e título.
 
-### Linhas 610 a 612
+### Linhas 564 a 566
 
 ```python
         for i, e in enumerate(erros[:3]):
@@ -2032,7 +1882,7 @@ Linha e título.
 
 Até 3 erros em texto amigável.
 
-### Linha 613
+### Linha 567
 
 ```python
         self.botao(pygame.Rect(rect.right - 130, rect.y + 6, 114, 34), "Resolver", AMARELO, lambda: self.abrir_config(aba=5))
@@ -2040,7 +1890,7 @@ Até 3 erros em texto amigável.
 
 Botão Resolver, que abre as Configurações na aba Chaves de API.
 
-### Linha 615
+### Linha 569
 
 ```python
     # ---------- aba E-mails ----------
@@ -2048,7 +1898,7 @@ Botão Resolver, que abre as Configurações na aba Chaves de API.
 
 Comentário: aba E-mails.
 
-### Linha 616
+### Linha 570
 
 ```python
     def pagina_emails(self, agora):
@@ -2056,7 +1906,7 @@ Comentário: aba E-mails.
 
 Desenha a aba E-mails.
 
-### Linhas 617 a 619
+### Linhas 571 a 573
 
 ```python
         area = self.r_conteudo
@@ -2066,7 +1916,7 @@ Desenha a aba E-mails.
 
 Cabeçalho.
 
-### Linhas 620 a 624
+### Linhas 574 a 578
 
 ```python
         if not self.resumos_email:
@@ -2078,7 +1928,7 @@ Cabeçalho.
 
 Sem resumos: explica como conectar o Gmail e oferece o botão.
 
-### Linhas 625 a 634
+### Linhas 579 a 588
 
 ```python
         # uma "aba" por conta de e-mail (quebra linha se não couber)
@@ -2095,7 +1945,7 @@ Sem resumos: explica como conectar o Gmail e oferece o botão.
 
 Uma "aba" por conta de e-mail, quebrando a linha se não couber. Clicar escolhe a conta e zera a rolagem (a `lambda` faz as duas coisas numa tupla).
 
-### Linha 635
+### Linha 589
 
 ```python
         y = by + 44
@@ -2103,7 +1953,7 @@ Uma "aba" por conta de e-mail, quebrando a linha se não couber. Clicar escolhe 
 
 Posição abaixo das contas.
 
-### Linha 636
+### Linha 590
 
 ```python
         r = self.resumos_email.get(self.conta_email) or next(iter(self.resumos_email.values()))
@@ -2111,7 +1961,7 @@ Posição abaixo das contas.
 
 Resumo da conta escolhida.
 
-### Linhas 637 a 638
+### Linhas 591 a 592
 
 ```python
         fonte = "resumo com IA" if r.get("fonte") == "ia" else "resumo simples (sem IA)"
@@ -2120,7 +1970,7 @@ Resumo da conta escolhida.
 
 Frase geral, se veio da IA ou é simples, e a hora.
 
-### Linhas 639 a 640
+### Linhas 593 a 594
 
 ```python
         lista = pygame.Rect(area.x, y, area.w, area.bottom - y - 8)
@@ -2129,7 +1979,7 @@ Frase geral, se veio da IA ou é simples, e a hora.
 
 Área da lista e cores das prioridades.
 
-### Linhas 641 a 643
+### Linhas 595 a 597
 
 ```python
         self.tela.set_clip(lista)
@@ -2139,7 +1989,7 @@ Frase geral, se veio da IA ou é simples, e a hora.
 
 Corta à área e aplica a rolagem.
 
-### Linhas 644 a 652
+### Linhas 598 a 606
 
 ```python
         for p in r.get("pontos", []):
@@ -2155,7 +2005,7 @@ Corta à área e aplica a rolagem.
 
 Cada ponto: quadrado da cor da prioridade, título, detalhe em até 2 linhas, a ação em amarelo com seta (se houver) e uma linha separadora.
 
-### Linhas 653 a 656
+### Linhas 607 a 610
 
 ```python
         self.tela.set_clip(None)
@@ -2166,7 +2016,7 @@ Cada ponto: quadrado da cor da prioridade, título, detalhe em até 2 linhas, a 
 
 Libera o corte, limita a rolagem e desenha a barra.
 
-### Linha 658
+### Linha 612
 
 ```python
     # ---------- aba Agenda ----------
@@ -2174,7 +2024,7 @@ Libera o corte, limita a rolagem e desenha a barra.
 
 Comentário: aba Agenda.
 
-### Linha 659
+### Linha 613
 
 ```python
     def pagina_agenda(self, agora):
@@ -2182,19 +2032,17 @@ Comentário: aba Agenda.
 
 Desenha a aba Agenda.
 
-### Linhas 660 a 664
+### Linhas 614 a 616
 
 ```python
         area = self.r_conteudo
         y = self.cabecalho_painel(area, "AGENDA", "hoje e amanhã")
         x = area.x + 16
-        tem_agendador = bool(self.motor.agendador)
-        barra_h = 96 if tem_agendador else 0
 ```
 
-Cabeçalho e espaço para a barra do agendador.
+Cabeçalho da aba e a margem esquerda.
 
-### Linhas 665 a 666
+### Linhas 617 a 618
 
 ```python
         eventos = sorted([i for i in (self.resumo.itens if self.resumo else []) if i.tipo == "evento" and i.quando],
@@ -2203,10 +2051,10 @@ Cabeçalho e espaço para a barra do agendador.
 
 Eventos ordenados por horário.
 
-### Linhas 667 a 671
+### Linhas 619 a 623
 
 ```python
-        lista = pygame.Rect(area.x, y, area.w, area.bottom - y - barra_h - 8)
+        lista = pygame.Rect(area.x, y, area.w, area.bottom - y - 8)
         self.tela.set_clip(lista)
         yy = lista.y - self.rolagem["agenda"]
         inicio = yy
@@ -2215,17 +2063,17 @@ Eventos ordenados por horário.
 
 Área da lista, corte, rolagem e mouse.
 
-### Linhas 672 a 674
+### Linhas 624 a 626
 
 ```python
         if not eventos:
-            yy = self.paragrafo("Nenhum compromisso hoje nem amanhã. Conecte o Google Agenda ou o Zoom nas Configurações.",
+            yy = self.paragrafo("Nenhum compromisso hoje nem amanhã. Conecte o Google Agenda nas Configurações.",
                                 x, yy + 6, area.w - 32, 2, CINZA)
 ```
 
 Sem eventos: mensagem.
 
-### Linhas 675 a 682
+### Linhas 627 a 634
 
 ```python
         dia_atual = None
@@ -2240,7 +2088,7 @@ Sem eventos: mensagem.
 
 Ao mudar de dia, escreve "HOJE", "AMANHÃ" ou a data.
 
-### Linhas 683 a 688
+### Linhas 635 a 640
 
 ```python
             linha = pygame.Rect(x - 6, yy, area.w - 26, 52)
@@ -2253,7 +2101,7 @@ Ao mudar de dia, escreve "HOJE", "AMANHÃ" ou a data.
 
 Linha do evento; com o mouse em cima, destaca e torna clicável.
 
-### Linhas 689 a 690
+### Linhas 641 a 642
 
 ```python
             self.escrever(ev.quando.strftime("%H:%M"), x + 4, yy + 12, 3, CINZA if passou else BRANCO, "titulo", sombra=None)
@@ -2262,15 +2110,15 @@ Linha do evento; com o mouse em cima, destaca e torna clicável.
 
 Hora (cinza se já passou) e ícone.
 
-### Linha 691
+### Linha 643
 
 ```python
-            fonte = NOMES_SERVICO.get(ev.fonte, ev.fonte) + (f" · {ev.detalhe}" if ev.detalhe and ev.detalhe not in ("Zoom",) else "")
+            fonte = NOMES_SERVICO.get(ev.fonte, ev.fonte) + (f" · {ev.detalhe}" if ev.detalhe else "")
 ```
 
-Fonte e detalhe (sem repetir "Zoom").
+Nome da fonte e, se houver, o detalhe do evento (ex.: Google Meet).
 
-### Linhas 692 a 694
+### Linhas 644 a 646
 
 ```python
             falta = int((ev.quando - agora).total_seconds() // 60)
@@ -2280,7 +2128,7 @@ Fonte e detalhe (sem repetir "Zoom").
 
 Minutos que faltam e a marca "em X min" para as próximas 2 horas.
 
-### Linhas 695 a 696
+### Linhas 647 a 648
 
 ```python
             self.escrever(font.cortar(ev.titulo, larg, 2), x + 142, yy + 6, 2, CINZA if passou else BRANCO, sombra=None)
@@ -2289,7 +2137,7 @@ Minutos que faltam e a marca "em X min" para as próximas 2 horas.
 
 Título e empresa com a fonte.
 
-### Linhas 697 a 699
+### Linhas 649 a 651
 
 ```python
             if marca:
@@ -2299,7 +2147,7 @@ Título e empresa com a fonte.
 
 Marca em vermelho (até 15 min) ou amarelo.
 
-### Linha 700
+### Linha 652
 
 ```python
             yy += 58
@@ -2307,7 +2155,7 @@ Marca em vermelho (até 15 min) ou amarelo.
 
 Próxima linha.
 
-### Linhas 701 a 704
+### Linhas 653 a 656
 
 ```python
         self.tela.set_clip(None)
@@ -2318,191 +2166,7 @@ Próxima linha.
 
 Libera o corte, limita a rolagem e desenha a barra.
 
-### Linhas 705 a 706
-
-```python
-        if tem_agendador:
-            self.desenhar_barra(pygame.Rect(area.x + 12, area.bottom - 60, area.w - 24, 50))
-```
-
-Barra do agendador, se houver.
-
-### Linhas 707 a 708
-
-```python
-        if self.proposta:
-            self.desenhar_proposta()
-```
-
-Proposta de reunião por cima, se houver.
-
-### Linha 710
-
-```python
-    def desenhar_proposta(self):
-```
-
-Desenha a proposta de reunião.
-
-### Linhas 711 a 716
-
-```python
-        p = self.proposta
-        c = self.r_conteudo
-        largura = min(c.w - 40, 760)
-        area = pygame.Rect(c.centerx - largura // 2, c.y + 70, largura, 330 if self.orientacao == "vertical" else 250)
-        painel(self.tela, area, 235, (122, 214, 122))
-        x, y = area.x + 20, area.y + 16
-```
-
-Painel centralizado, mais alto na vertical.
-
-### Linhas 717 a 720
-
-```python
-        if p.get("origem") == "teams":
-            self.tela.blit(icons.item("mensagem", 30), (x, y))
-            self.escrever(font.cortar(f"{p['pessoa']} pediu uma reunião", area.w - 80, 3), x + 40, y, 3, (122, 214, 122), sombra=None)
-            y = self.paragrafo(f"“{p.get('texto', '')}”", x, y + 40, area.w - 40, 1, max_linhas=2)
-```
-
-Pedido do Teams: ícone de mensagem, quem pediu e o texto da mensagem.
-
-### Linhas 721 a 726
-
-```python
-        else:
-            self.tela.blit(icons.item("evento", 30), (x, y))
-            self.escrever(font.cortar(p["assunto"], area.w - 80, 3), x + 40, y, 3, (122, 214, 122), sombra=None)
-            self.escrever(font.cortar(f"com {p['pessoa']} ({p['email']}) · {p.get('duracao', 30)} min", area.w - 40, 1),
-                          x, y + 40, 1, (220, 224, 236), sombra=None)
-            y += 62
-```
-
-Comando digitado: assunto, pessoa, e-mail e duração.
-
-### Linhas 727 a 728
-
-```python
-        self.escrever("Horários livres para vocês dois:", x, y + 8, 2, (200, 206, 222), sombra=None)
-        y += 40
-```
-
-Título dos horários.
-
-### Linhas 729 a 730
-
-```python
-        colunas = 1 if self.orientacao == "vertical" else 3
-        w = (area.w - 40 - (colunas - 1) * 12) // colunas
-```
-
-Uma coluna na vertical e três na horizontal.
-
-### Linhas 731 a 739
-
-```python
-        for i, h in enumerate(p["horarios"][:3]):
-            r = pygame.Rect(x + (i % colunas) * (w + 12), y + (i // colunas) * 58, w, 52)
-            sobre = r.collidepoint(tela.mouse_pos())
-            pygame.draw.rect(self.tela, (70, 150, 80) if sobre else (30, 64, 40), r)
-            pygame.draw.rect(self.tela, (122, 214, 122), r, 2)
-            self.escrever(f"{i + 1}", r.x + 12, r.y + 12, 3, AMARELO, "titulo", sombra=None)
-            self.escrever(rotulo(h), r.x + 44, r.y + 6, 2, BRANCO, sombra=None)
-            self.escrever(f"até {h.fim:%H:%M}", r.x + 44, r.y + 30, 1, CINZA, sombra=None)
-            self.alvos.append((r, lambda h=h: self.confirmar(h)))
-```
-
-Cada horário vira um botão com o número (1 a 3), o dia e a hora e o fim. Clicar confirma.
-
-### Linha 740
-
-```python
-        self.escrever("1, 2 ou 3 (ou clique) para agendar · Esc ignora", x, area.bottom - 26, 1, CINZA, sombra=None)
-```
-
-Instrução.
-
-### Linha 742
-
-```python
-    def desenhar_barra(self, r):
-```
-
-Barra de comando do agendador.
-
-### Linha 743
-
-```python
-        """Campo 'reunião com …' + prévia do que o programa entendeu."""
-```
-
-Docstring.
-
-### Linhas 744 a 745
-
-```python
-        painel(self.tela, r, 215, AZUL)
-        self.escrever(">", r.x + 12, r.y + 10, 3, AZUL, "titulo", sombra=None)
-```
-
-Painel e o sinal ">".
-
-### Linhas 746 a 750
-
-```python
-        if self.texto:
-            t = font.cauda(self.texto, r.w - 70, 2)
-            w = self.escrever(t, r.x + 42, r.y + 14, 2, BRANCO, sombra=None)
-            if pygame.time.get_ticks() // 450 % 2:
-                pygame.draw.rect(self.tela, AZUL, (r.x + 46 + w, r.y + 12, 3, r.h - 24))
-```
-
-Com texto: mostra o fim do que foi digitado e o cursor piscando.
-
-### Linhas 751 a 752
-
-```python
-        else:
-            self.escrever(EXEMPLO, r.x + 42, r.y + 14, 2, (100, 110, 140), sombra=None)
-```
-
-Sem texto: mostra o exemplo em cinza.
-
-### Linha 753
-
-```python
-        acima = r.y - 26
-```
-
-Posição da prévia, acima da barra.
-
-### Linhas 754 a 761
-
-```python
-        if self.texto:
-            p = interpretar(self.texto, self.agora().date(), self.cfg["reunioes"]["duracao_padrao"])
-            if p:
-                partes = [p["pessoa"], f"{p['dia']:%d/%m}" if p["dia"] else "próximos dias", f"{p['duracao']} min"]
-                if p["hora"]:
-                    partes.insert(2, f"{p['hora']:%H:%M}")
-                texto = "  ·  ".join(partes) + "  (Enter busca horários)"
-                self.escrever(font.cortar(texto, r.w, 1), r.x + 4, acima, 1, VERDE, sombra=None)
-```
-
-Prévia ao vivo do que o programa entendeu (pessoa, dia, hora, duração), usando a mesma função `interpretar` do Motor. Ajuda a pessoa a ver se escreveu certo antes de apertar Enter.
-
-### Linhas 762 a 764
-
-```python
-            else:
-                self.escrever(font.cortar("Comece com: reunião com <pessoa> [amanhã | sexta] [às 14h] [45min]", r.w, 1),
-                              r.x + 4, acima, 1, CINZA, sombra=None)
-```
-
-Se ainda não entendeu, mostra o formato esperado.
-
-### Linha 766
+### Linha 658
 
 ```python
     # ---------- barra de navegação ----------
@@ -2510,7 +2174,7 @@ Se ainda não entendeu, mostra o formato esperado.
 
 Comentário: barra de navegação.
 
-### Linha 767
+### Linha 659
 
 ```python
     def desenhar_nav(self):
@@ -2518,7 +2182,7 @@ Comentário: barra de navegação.
 
 Desenha a barra.
 
-### Linhas 768 a 770
+### Linhas 660 a 662
 
 ```python
         r = self.r_nav
@@ -2528,7 +2192,7 @@ Desenha a barra.
 
 Painel e linha.
 
-### Linhas 771 a 772
+### Linhas 663 a 664
 
 ```python
         w = r.w / len(ABAS)
@@ -2537,7 +2201,7 @@ Painel e linha.
 
 Largura de cada aba e orientação.
 
-### Linhas 773 a 775
+### Linhas 665 a 667
 
 ```python
         itens = self.resumo.itens if self.resumo else []
@@ -2547,7 +2211,7 @@ Largura de cada aba e orientação.
 
 Selos: quantos urgentes no Resumo e quantos pontos importantes nos E-mails.
 
-### Linha 776
+### Linha 668
 
 ```python
         mouse = tela.mouse_pos()
@@ -2555,7 +2219,7 @@ Selos: quantos urgentes no Resumo e quantos pontos importantes nos E-mails.
 
 Mouse.
 
-### Linhas 777 a 779
+### Linhas 669 a 671
 
 ```python
         for i, (chave, rot, icone) in enumerate(ABAS):
@@ -2565,7 +2229,7 @@ Mouse.
 
 Para cada aba, retângulo e se está ativa.
 
-### Linhas 780 a 783
+### Linhas 672 a 675
 
 ```python
             if ativa or b.collidepoint(mouse):
@@ -2576,7 +2240,7 @@ Para cada aba, retângulo e se está ativa.
 
 Fundo destacado e uma faixa azul em cima da aba ativa.
 
-### Linhas 784 a 785
+### Linhas 676 a 677
 
 ```python
             tam = 64 if vertical else 48
@@ -2585,7 +2249,7 @@ Fundo destacado e uma faixa azul em cima da aba ativa.
 
 Ícone (maior na vertical).
 
-### Linhas 786 a 787
+### Linhas 678 a 679
 
 ```python
             cor = BRANCO if ativa else CINZA
@@ -2594,7 +2258,7 @@ Fundo destacado e uma faixa azul em cima da aba ativa.
 
 Texto embaixo.
 
-### Linhas 788 a 792
+### Linhas 680 a 684
 
 ```python
             n = selos.get(chave, 0)
@@ -2606,7 +2270,7 @@ Texto embaixo.
 
 Selo vermelho com o número (até 99).
 
-### Linha 793
+### Linha 685
 
 ```python
             self.alvos.append((b, lambda c=chave: self.ir(c)))
@@ -2614,7 +2278,7 @@ Selo vermelho com o número (até 99).
 
 Clicar vai para a aba.
 
-### Linha 795
+### Linha 687
 
 ```python
     def desenhar_dica(self):
@@ -2622,7 +2286,7 @@ Clicar vai para a aba.
 
 Dica com o título inteiro.
 
-### Linha 796
+### Linha 688
 
 ```python
         """Caixinha com o título inteiro do item embaixo do mouse."""
@@ -2630,7 +2294,7 @@ Dica com o título inteiro.
 
 Docstring.
 
-### Linhas 797 a 798
+### Linhas 689 a 690
 
 ```python
         if not self.dica:
@@ -2639,7 +2303,7 @@ Docstring.
 
 Sem dica, não faz nada.
 
-### Linhas 799 a 803
+### Linhas 691 a 695
 
 ```python
         texto, (mx, my) = self.dica
@@ -2651,7 +2315,7 @@ Sem dica, não faz nada.
 
 Quebra em até 4 linhas e calcula o tamanho da caixa.
 
-### Linhas 804 a 805
+### Linhas 696 a 697
 
 ```python
         x = max(10, min(mx - w - 12, lw - w - 10))
@@ -2660,7 +2324,7 @@ Quebra em até 4 linhas e calcula o tamanho da caixa.
 
 Posição perto do mouse, sem sair da tela.
 
-### Linhas 806 a 808
+### Linhas 698 a 700
 
 ```python
         painel(self.tela, pygame.Rect(x, y, w, h), 240, (120, 130, 160))
@@ -2670,7 +2334,7 @@ Posição perto do mouse, sem sair da tela.
 
 Desenha a caixa e as linhas.
 
-### Linha 810
+### Linha 702
 
 ```python
     # ---------- quadro ----------
@@ -2678,7 +2342,7 @@ Desenha a caixa e as linhas.
 
 Comentário: quadro.
 
-### Linha 811
+### Linha 703
 
 ```python
     def quadro(self, dt):
@@ -2686,7 +2350,7 @@ Comentário: quadro.
 
 Desenha um quadro completo.
 
-### Linhas 812 a 813
+### Linhas 704 a 705
 
 ```python
         agora = self.agora()
@@ -2695,7 +2359,7 @@ Desenha um quadro completo.
 
 Hora e limpa os alvos e a dica.
 
-### Linhas 814 a 815
+### Linhas 706 a 707
 
 ```python
         self.cena.update(dt, agora)
@@ -2704,7 +2368,7 @@ Hora e limpa os alvos e a dica.
 
 Atualiza e desenha o cenário pequeno.
 
-### Linhas 816 a 817
+### Linhas 708 a 709
 
 ```python
         for e in self.efeitos:
@@ -2713,7 +2377,7 @@ Atualiza e desenha o cenário pequeno.
 
 Animações que desenham no cenário pequeno.
 
-### Linha 818
+### Linha 710
 
 ```python
         pygame.transform.scale(baixa, self.tela.get_size(), self.tela)
@@ -2721,7 +2385,7 @@ Animações que desenham no cenário pequeno.
 
 Amplia o cenário para a tela lógica.
 
-### Linhas 819 a 822
+### Linhas 711 a 714
 
 ```python
         if self.config_tela:
@@ -2732,7 +2396,7 @@ Amplia o cenário para a tela lógica.
 
 Com as Configurações abertas, elas desenham na própria superfície; se foram fechadas, some.
 
-### Linhas 823 a 829
+### Linhas 715 a 721
 
 ```python
         else:
@@ -2746,7 +2410,7 @@ Com as Configurações abertas, elas desenham na própria superfície; se foram 
 
 Senão: topo (menos na aba Início, que tem o relógio grande), a aba atual (escolhida num dicionário de funções), a barra de navegação e a dica.
 
-### Linhas 830 a 831
+### Linhas 722 a 723
 
 ```python
         for e in self.efeitos + self.toasts:
@@ -2755,7 +2419,7 @@ Senão: topo (menos na aba Início, que tem o relógio grande), a aba atual (esc
 
 Atualiza animações e avisos.
 
-### Linha 832
+### Linha 724
 
 ```python
         alvo = self.config_tela.superficie if self.config_tela else self.tela
@@ -2763,7 +2427,7 @@ Atualiza animações e avisos.
 
 Onde desenhar as animações: na tela das Configurações, se aberta, ou na tela principal.
 
-### Linhas 833 a 836
+### Linhas 725 a 728
 
 ```python
         for e in self.efeitos:
@@ -2774,7 +2438,7 @@ Onde desenhar as animações: na tela das Configurações, se aberta, ou na tela
 
 Desenha as animações e os 3 avisos mais recentes.
 
-### Linhas 837 a 838
+### Linhas 729 a 730
 
 ```python
         self.efeitos = [e for e in self.efeitos if e.vivo]
@@ -2783,7 +2447,7 @@ Desenha as animações e os 3 avisos mais recentes.
 
 Remove as animações e os avisos que terminaram.
 
-### Linha 839
+### Linha 731
 
 ```python
         tela.VIEW.apresentar(alvo, self.janela)
@@ -2791,7 +2455,7 @@ Remove as animações e os avisos que terminaram.
 
 Ajusta a tela lógica à janela real.
 
-### Linha 841
+### Linha 733
 
 ```python
     def rodar(self):
@@ -2799,7 +2463,7 @@ Ajusta a tela lógica à janela real.
 
 Laço principal.
 
-### Linha 842
+### Linha 734
 
 ```python
         pygame.key.start_text_input()
@@ -2807,7 +2471,7 @@ Laço principal.
 
 Liga a entrada de texto (letras com acento chegam como `TEXTINPUT`).
 
-### Linha 843
+### Linha 735
 
 ```python
         while self.rodando:
@@ -2815,7 +2479,7 @@ Liga a entrada de texto (letras com acento chegam como `TEXTINPUT`).
 
 Enquanto estiver rodando.
 
-### Linha 844
+### Linha 736
 
 ```python
             dt = self.relogio.tick(30) / 1000
@@ -2823,7 +2487,7 @@ Enquanto estiver rodando.
 
 Espera o tempo necessário para dar 30 quadros por segundo e devolve o tempo do quadro em segundos.
 
-### Linhas 845 a 849
+### Linhas 737 a 741
 
 ```python
             for ev in pygame.event.get():
@@ -2835,7 +2499,7 @@ Espera o tempo necessário para dar 30 quadros por segundo e devolve o tempo do 
 
 Trata os eventos: redimensionar recalcula o layout; os outros são convertidos para a tela lógica e tratados.
 
-### Linhas 850 a 852
+### Linhas 742 a 744
 
 ```python
             self.receber()
@@ -2845,7 +2509,7 @@ Trata os eventos: redimensionar recalcula o layout; os outros são convertidos p
 
 Lê os eventos do Motor, desenha o quadro e mostra na janela (`flip`).
 
-### Linha 853
+### Linha 745
 
 ```python
         self.motor.encerrar()

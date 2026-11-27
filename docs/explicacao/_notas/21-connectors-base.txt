@@ -43,6 +43,6 @@ Meia-noite de depois de amanhã, ou seja, o fim de amanhã. Usado para buscar o 
 @48-50
 Método que cada filha precisa implementar. Na base, lança `NotImplementedError` para avisar caso alguém esqueça.
 @52-54
-Por padrão, não precisa de login. Google e Microsoft sobrescrevem este método.
+Por padrão, não precisa de login. O conector do Google sobrescreve este método.
 @56-57
 Login interativo. Na base não faz nada (o corpo é só a docstring, o que é válido em Python).

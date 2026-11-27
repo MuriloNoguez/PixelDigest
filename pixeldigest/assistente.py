@@ -84,28 +84,6 @@ def testar_ntfy(servidor, topico, token="", titulo="🧪 Teste do PixelDigest", 
     return "enviado! Confira o celular"
 
 
-def endereco_alarme(servidor, topico):
-    """Endereço para o MacroDroid. Funciona com GET ou POST e já leva título e mensagem."""
-    return f"{(servidor or 'https://ntfy.sh').rstrip('/')}/{topico}/publish?title=Alarme&message=Hora%20de%20acordar"
-
-
-def ultimas_mensagens(servidor, topico, token=""):
-    """O que chegou no tópico do alarme nas últimas 24 h (para conferir se o celular está acertando)."""
-    import json
-    from datetime import datetime
-    if not topico:
-        raise net.ApiError("ntfy", "gere o tópico do alarme primeiro")
-    headers = {"Authorization": f"Bearer {token}"} if token else {}
-    r = net.request("ntfy", "GET", f"{(servidor or 'https://ntfy.sh').rstrip('/')}/{topico}/json",
-                    headers=headers, params={"poll": "1", "since": "24h"})
-    msgs = [json.loads(linha) for linha in r.text.splitlines() if linha.strip()]
-    msgs = [m for m in msgs if m.get("event") == "message"]
-    if not msgs:
-        return "Nada chegou do celular nas últimas 24 h. Confira o endereço no MacroDroid (use o QR code)."
-    ultimas = [f"{datetime.fromtimestamp(m['time']):%d/%m %H:%M} \"{m.get('message', '')[:40]}\"" for m in msgs[-4:]]
-    return f"{len(msgs)} mensagem(ns) em 24 h. Últimas: " + " · ".join(ultimas)
-
-
 # ---------- Slack e ClickUp: descobrir canais e workspaces a partir do token ----------
 def slack_conectar(token):
     """Valida o token e lista os canais. Devolve (descrição, [(id, nome)], meu_id).

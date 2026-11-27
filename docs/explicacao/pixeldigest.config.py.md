@@ -98,50 +98,29 @@ Caminhos usados no programa todo: `data/` (resumos e caches), `tokens/` (logins 
 ### Linha 25
 
 ```python
-TIPOS = {"slack", "clickup", "gmail", "microsoft", "zoom"}
+TIPOS = {"slack", "clickup", "gmail"}
 ```
 
-Conjunto dos tipos de serviço aceitos. Qualquer outro tipo no YAML gera erro de validação.
+Conjunto dos tipos de serviço aceitos: Slack, ClickUp e Gmail (com a Google Agenda). Qualquer outro tipo no YAML gera erro de validação.
 
-### Linhas 27 a 38
-
-```python
-# Fusos do Brasil (IANA) -> nome usado pelo Outlook/Microsoft Graph
-FUSOS = {
-    "America/Sao_Paulo": "E. South America Standard Time",
-    "America/Bahia": "Bahia Standard Time",
-    "America/Fortaleza": "SA Eastern Standard Time",
-    "America/Recife": "SA Eastern Standard Time",
-    "America/Belem": "SA Eastern Standard Time",
-    "America/Cuiaba": "Central Brazilian Standard Time",
-    "America/Manaus": "SA Western Standard Time",
-    "America/Rio_Branco": "SA Pacific Standard Time",
-    "America/Noronha": "UTC-02",
-}
-```
-
-Dicionário que traduz o fuso no padrão IANA (usado pelo Python) para o nome usado pelo Outlook/Microsoft Graph, que segue o padrão do Windows. Cobre os fusos do Brasil.
-
-### Linhas 40 a 51
+### Linhas 27 a 36
 
 ```python
 PADRAO = {
     "demo": False,
     "usuario": {"nome": "", "fuso": "America/Sao_Paulo"},
     "clima": {"local": "São Paulo", "lat": None, "lon": None},
-    "horarios": {"inicio_dia": "07:00", "fim_dia": "18:00", "expediente": ["09:00", "18:00"]},
-    "notificacoes": {"discord": True, "celular": True, "ouvir_alarme": True},
+    "horarios": {"inicio_dia": "07:00", "fim_dia": "18:00"},
+    "notificacoes": {"discord": True, "celular": True},
     "ia": {"modelo": "claude-opus-5-5"},      # resumo dos e-mails com o Claude
     "tela": {"orientacao": "automatica", "resolucao": "1280x720", "tela_cheia": False},
-    "reunioes": {"duracao_padrao": 30, "dias_para_frente": 3, "responder_no_teams": False,
-                 "palavras": ["reunião", "reuniao", "call", "meet", "meeting", "conversar", "alinhar", "papo"]},
     "empresas": [],
 }
 ```
 
-`PADRAO` é a configuração padrão completa. Tudo o que faltar no `config.yaml` é completado com estes valores: modo demonstração, usuário e fuso, local do clima, horários do dia, quais notificações usar, modelo de IA dos resumos de e-mail, tela (orientação, resolução, tela cheia), regras de reunião (duração, quantos dias à frente, resposta automática e palavras que indicam pedido) e a lista de empresas (vazia).
+`PADRAO` é a configuração padrão completa. Tudo o que faltar no `config.yaml` é completado com estes valores: modo demonstração, usuário e fuso, local do clima, horários do dia, quais notificações usar, modelo de IA dos resumos de e-mail, tela (orientação, resolução, tela cheia) e a lista de empresas (vazia).
 
-### Linhas 54 a 55
+### Linhas 39 a 40
 
 ```python
 class ConfigError(Exception):
@@ -150,7 +129,7 @@ class ConfigError(Exception):
 
 Exceção própria para erros de configuração. `pass` quer dizer que a classe não acrescenta nada além de herdar de `Exception`.
 
-### Linha 58
+### Linha 43
 
 ```python
 def env(nome, obrigatorio=True):
@@ -158,7 +137,7 @@ def env(nome, obrigatorio=True):
 
 Função que lê uma variável de ambiente. Se `obrigatorio=False`, aceita vazio.
 
-### Linha 59
+### Linha 44
 
 ```python
     """Lê uma variável do .env com mensagem clara quando falta."""
@@ -166,7 +145,7 @@ Função que lê uma variável de ambiente. Se `obrigatorio=False`, aceita vazio
 
 Docstring.
 
-### Linha 60
+### Linha 45
 
 ```python
     valor = os.getenv(nome, "").strip()
@@ -174,7 +153,7 @@ Docstring.
 
 Lê a variável (ou texto vazio se não existir) e tira espaços das pontas com `.strip()`.
 
-### Linhas 61 a 62
+### Linhas 46 a 47
 
 ```python
     if obrigatorio and not valor:
@@ -183,7 +162,7 @@ Lê a variável (ou texto vazio se não existir) e tira espaços das pontas com 
 
 Se for obrigatória e estiver vazia, lança `ConfigError` dizendo exatamente qual chave falta e onde preencher.
 
-### Linha 63
+### Linha 48
 
 ```python
     return valor
@@ -191,7 +170,7 @@ Se for obrigatória e estiver vazia, lança `ConfigError` dizendo exatamente qua
 
 Devolve o valor.
 
-### Linhas 66 a 68
+### Linhas 51 a 53
 
 ```python
 def existe():
@@ -201,7 +180,7 @@ def existe():
 
 Diz se o `config.yaml` já existe, ou seja, se o usuário já salvou as configurações alguma vez. Usado para abrir as Configurações na primeira vez.
 
-### Linha 71
+### Linha 56
 
 ```python
 def _mesclar(base, novo):
@@ -209,7 +188,7 @@ def _mesclar(base, novo):
 
 Função interna que mistura a configuração do arquivo com a padrão.
 
-### Linha 72
+### Linha 57
 
 ```python
     """Completa o que faltar em 'novo' com os valores padrão."""
@@ -217,7 +196,7 @@ Função interna que mistura a configuração do arquivo com a padrão.
 
 Docstring.
 
-### Linha 73
+### Linha 58
 
 ```python
     saida = copy.deepcopy(base)
@@ -225,7 +204,7 @@ Docstring.
 
 Começa de uma cópia profunda do padrão, para nunca alterar o `PADRAO` original.
 
-### Linha 74
+### Linha 59
 
 ```python
     for k, v in (novo or {}).items():
@@ -233,7 +212,7 @@ Começa de uma cópia profunda do padrão, para nunca alterar o `PADRAO` origina
 
 Percorre cada chave e valor do que veio do arquivo. `novo or {}` trata o caso de o arquivo vir vazio (`None`).
 
-### Linha 75
+### Linha 60
 
 ```python
         saida[k] = _mesclar(saida[k], v) if isinstance(v, dict) and isinstance(saida.get(k), dict) else v
@@ -241,7 +220,7 @@ Percorre cada chave e valor do que veio do arquivo. `novo or {}` trata o caso de
 
 Se o valor é um dicionário e o padrão também tem um dicionário nessa chave, mistura os dois chamando a própria função (recursão). Senão, o valor do arquivo substitui o padrão. Assim, se o arquivo só tiver `clima: {local: Pelotas}`, os campos `lat` e `lon` continuam vindo do padrão.
 
-### Linha 76
+### Linha 61
 
 ```python
     return saida
@@ -249,7 +228,7 @@ Se o valor é um dicionário e o padrão também tem um dicionário nessa chave,
 
 Devolve o resultado.
 
-### Linha 79
+### Linha 64
 
 ```python
 def carregar_bruto(caminho=None):
@@ -257,7 +236,7 @@ def carregar_bruto(caminho=None):
 
 Lê o `config.yaml` do jeito que está no arquivo, com os horários ainda como texto. É a versão que a tela de Configurações edita.
 
-### Linha 80
+### Linha 65
 
 ```python
     """config.yaml do jeito que está no arquivo (horários como texto), já com os padrões."""
@@ -265,7 +244,7 @@ Lê o `config.yaml` do jeito que está no arquivo, com os horários ainda como t
 
 Docstring.
 
-### Linha 81
+### Linha 66
 
 ```python
     load_dotenv(ARQ_ENV, override=True)
@@ -273,7 +252,7 @@ Docstring.
 
 Carrega o `.env` para as variáveis de ambiente. `override=True` faz valores novos do arquivo substituírem os antigos (importante depois que o usuário salva uma chave nova).
 
-### Linha 82
+### Linha 67
 
 ```python
     caminho = Path(caminho) if caminho else ARQ_CONFIG
@@ -281,7 +260,7 @@ Carrega o `.env` para as variáveis de ambiente. `override=True` faz valores nov
 
 Usa o caminho recebido ou o padrão.
 
-### Linha 83
+### Linha 68
 
 ```python
     dados = {}
@@ -289,7 +268,7 @@ Usa o caminho recebido ou o padrão.
 
 Começa com um dicionário vazio.
 
-### Linhas 84 a 86
+### Linhas 69 a 71
 
 ```python
     if caminho.exists():
@@ -299,7 +278,7 @@ Começa com um dicionário vazio.
 
 Se o arquivo existe, abre em UTF-8 e lê com `yaml.safe_load`. O `safe_load` só aceita dados simples, sem executar código, o que é mais seguro. `or {}` cobre o arquivo vazio.
 
-### Linhas 87 a 89
+### Linhas 72 a 74
 
 ```python
     # compatibilidade com a versão antiga, que usava "cidade"
@@ -309,7 +288,7 @@ Se o arquivo existe, abre em UTF-8 e lê com `yaml.safe_load`. O `safe_load` só
 
 Compatibilidade com a versão antiga do config, que tinha só `cidade:`. Se encontrar, converte para o formato novo `clima: {local: ...}`. `pop` lê e remove a chave antiga.
 
-### Linha 90
+### Linha 75
 
 ```python
     return _mesclar(PADRAO, dados)
@@ -317,7 +296,7 @@ Compatibilidade com a versão antiga do config, que tinha só `cidade:`. Se enco
 
 Mistura com o padrão e devolve.
 
-### Linha 93
+### Linha 78
 
 ```python
 def _hora(texto, campo):
@@ -325,7 +304,7 @@ def _hora(texto, campo):
 
 Função interna que converte "07:00" em `time(7, 0)`.
 
-### Linhas 94 a 96
+### Linhas 79 a 81
 
 ```python
     try:
@@ -335,7 +314,7 @@ Função interna que converte "07:00" em `time(7, 0)`.
 
 Separa o texto no ":" em hora e minuto, converte para inteiro e monta o `time`.
 
-### Linhas 97 a 98
+### Linhas 82 a 83
 
 ```python
     except ValueError:
@@ -344,7 +323,7 @@ Separa o texto no ":" em hora e minuto, converte para inteiro e monta o `time`.
 
 Se o texto não estiver no formato certo, lança `ConfigError` dizendo qual campo está errado. O `from None` esconde o erro técnico original e deixa só a mensagem clara.
 
-### Linha 101
+### Linha 86
 
 ```python
 def preparar(bruto, demo=False):
@@ -352,7 +331,7 @@ def preparar(bruto, demo=False):
 
 Converte o config bruto no formato usado pelo programa e valida.
 
-### Linha 102
+### Linha 87
 
 ```python
     """Converte o config bruto no formato usado pelo programa e valida."""
@@ -360,7 +339,7 @@ Converte o config bruto no formato usado pelo programa e valida.
 
 Docstring.
 
-### Linha 103
+### Linha 88
 
 ```python
     cfg = copy.deepcopy(bruto)
@@ -368,7 +347,7 @@ Docstring.
 
 Trabalha numa cópia para não alterar o bruto (que a tela continua editando).
 
-### Linha 104
+### Linha 89
 
 ```python
     u = cfg["usuario"]
@@ -376,7 +355,7 @@ Trabalha numa cópia para não alterar o bruto (que a tela continua editando).
 
 Atalho para a parte do usuário.
 
-### Linha 105
+### Linha 90
 
 ```python
     u["nome"] = u.get("nome") or "você"
@@ -384,26 +363,17 @@ Atalho para a parte do usuário.
 
 Se o nome estiver vazio, usa "você" nas mensagens.
 
-### Linha 106
-
-```python
-    u["fuso_windows"] = u.get("fuso_windows") or FUSOS.get(u["fuso"], "E. South America Standard Time")
-```
-
-Calcula o nome do fuso no padrão Windows a partir do dicionário `FUSOS`, com São Paulo como padrão.
-
-### Linhas 107 a 110
+### Linhas 91 a 93
 
 ```python
     h = cfg["horarios"]
     h["inicio_dia"] = _hora(h["inicio_dia"], "início do dia")
     h["fim_dia"] = _hora(h["fim_dia"], "fim do dia")
-    h["expediente"] = (_hora(h["expediente"][0], "expediente"), _hora(h["expediente"][1], "expediente"))
 ```
 
-Converte os horários de texto para `time`, usando a função `_hora`. O expediente vira uma tupla (início, fim).
+Converte os horários do bom dia e do fim do expediente de texto para `time`, usando a função `_hora`.
 
-### Linhas 111 a 113
+### Linhas 94 a 96
 
 ```python
     for emp in cfg["empresas"]:
@@ -413,7 +383,7 @@ Converte os horários de texto para `time`, usando a função `_hora`. O expedie
 
 Valida cada empresa: toda empresa precisa de nome.
 
-### Linha 114
+### Linha 97
 
 ```python
         emp.setdefault("cor", "#5ab0ff")
@@ -421,7 +391,7 @@ Valida cada empresa: toda empresa precisa de nome.
 
 Se não tiver cor, usa um azul padrão.
 
-### Linha 115
+### Linha 98
 
 ```python
         emp.setdefault("ativa", True)            # empresa desligada = nenhum serviço dela roda
@@ -429,7 +399,7 @@ Se não tiver cor, usa um azul padrão.
 
 Se não tiver o campo `ativa`, considera ligada. Empresa desligada não roda nenhum serviço.
 
-### Linhas 116 a 118
+### Linhas 99 a 101
 
 ```python
         for con in emp.setdefault("conectores", []):
@@ -439,7 +409,7 @@ Se não tiver o campo `ativa`, considera ligada. Empresa desligada não roda nen
 
 Para cada serviço da empresa (criando a lista vazia se não existir), confere se o tipo é um dos aceitos. Se não for, lança erro com o nome da empresa e do tipo.
 
-### Linha 119
+### Linha 102
 
 ```python
     cfg["demo"] = bool(demo or cfg.get("demo"))
@@ -447,7 +417,7 @@ Para cada serviço da empresa (criando a lista vazia se não existir), confere s
 
 O modo demonstração fica ligado se veio pela linha de comando ou pelo arquivo. `bool()` garante que o valor seja `True` ou `False`.
 
-### Linhas 120 a 121
+### Linhas 103 a 104
 
 ```python
     DATA.mkdir(exist_ok=True)
@@ -456,7 +426,7 @@ O modo demonstração fica ligado se veio pela linha de comando ou pelo arquivo.
 
 Garante que as pastas `data/` e `tokens/` existam.
 
-### Linha 122
+### Linha 105
 
 ```python
     return cfg
@@ -464,7 +434,7 @@ Garante que as pastas `data/` e `tokens/` existam.
 
 Devolve o config pronto.
 
-### Linhas 125 a 127
+### Linhas 108 a 110
 
 ```python
 def carregar(caminho=None, demo=False):
@@ -474,7 +444,7 @@ def carregar(caminho=None, demo=False):
 
 Atalho: lê e prepara de uma vez.
 
-### Linhas 130 a 133
+### Linhas 113 a 116
 
 ```python
 def nome_segredo(*partes):
@@ -485,7 +455,7 @@ def nome_segredo(*partes):
 
 Monta o nome da variável secreta a partir das partes. Junta com "_", passa para maiúsculas, troca tudo o que não for letra ou número por "_" (a expressão regular `[^A-Z0-9]+`) e tira "_" das pontas. Exemplo: ("Minha Empresa", "slack", "token") vira `PD_MINHA_EMPRESA_SLACK_TOKEN`.
 
-### Linha 136
+### Linha 119
 
 ```python
 def salvar(bruto, segredos):
@@ -493,7 +463,7 @@ def salvar(bruto, segredos):
 
 Salva a configuração e as chaves.
 
-### Linhas 137 a 140
+### Linhas 120 a 123
 
 ```python
     """Grava o config.yaml (sem segredos) e as chaves no .env.
@@ -504,7 +474,7 @@ Salva a configuração e as chaves.
 
 Docstring: `segredos` é um dicionário `{NOME: valor}`; valor vazio apaga a chave.
 
-### Linhas 141 a 143
+### Linhas 124 a 126
 
 ```python
     with open(ARQ_CONFIG, "w", encoding="utf-8") as f:
@@ -514,7 +484,7 @@ Docstring: `segredos` é um dicionário `{NOME: valor}`; valor vazio apaga a cha
 
 Abre o `config.yaml` para escrita, grava um comentário no topo e depois o YAML. `allow_unicode=True` mantém os acentos legíveis; `sort_keys=False` mantém a ordem original das chaves.
 
-### Linha 144
+### Linha 127
 
 ```python
     ARQ_ENV.touch(exist_ok=True)
@@ -522,7 +492,7 @@ Abre o `config.yaml` para escrita, grava um comentário no topo e depois o YAML.
 
 Cria o `.env` se ainda não existir (`touch`).
 
-### Linhas 145 a 148
+### Linhas 128 a 131
 
 ```python
     for nome, valor in segredos.items():
@@ -533,7 +503,7 @@ Cria o `.env` se ainda não existir (`touch`).
 
 Para cada chave: tira espaços, grava no `.env` com `set_key` (sem aspas, `quote_mode="never"`) e atualiza a variável de ambiente do processo atual, para valer na hora sem reiniciar o programa.
 
-### Linhas 151 a 154
+### Linhas 134 a 137
 
 ```python
 def cor_rgb(hexa):

@@ -9,14 +9,12 @@ Lista das bibliotecas externas que o projeto usa. O comando `pip install -r requ
 @4
 `python-dotenv`: lê e grava o `.env` com as chaves.
 @5
-`msal`: biblioteca oficial da Microsoft para o login OAuth (device code) do Outlook e do Teams.
-@6
 `google-auth`: base da autenticação do Google.
-@7
+@6
 `google-auth-oauthlib`: o fluxo de login que abre o navegador para autorizar o Gmail e a Agenda.
-@8
+@7
 `tzdata`: banco de dados de fusos horários. No Windows, o `zoneinfo` do Python precisa dele para entender "America/Sao_Paulo".
-@9
+@8
 `qrcode`: gera o QR code das Configurações (assinar o tópico no celular).
-@10
+@9
 `anthropic`: SDK oficial da API do Claude, usado no resumo dos e-mails com IA.

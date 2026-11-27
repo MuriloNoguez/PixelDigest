@@ -35,7 +35,7 @@ tokens/*
 !tokens/.gitkeep
 ```
 
-`tokens/*` ignora tudo dentro de `tokens/` (logins OAuth do Google e da Microsoft e o arquivo de credenciais), mas a linha com `!` abre uma exceção para o `.gitkeep`, um arquivo vazio que só serve para a pasta existir no repositório.
+`tokens/*` ignora tudo dentro de `tokens/` (logins OAuth do Google e o arquivo de credenciais), mas a linha com `!` abre uma exceção para o `.gitkeep`, um arquivo vazio que só serve para a pasta existir no repositório.
 
 ### Linhas 6 a 7
 

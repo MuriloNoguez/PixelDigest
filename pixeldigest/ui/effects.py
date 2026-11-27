@@ -4,8 +4,7 @@ Cada efeito tem um tempo de vida (dur) e dois desenhos opcionais:
 - draw_baixa(surf): desenha no cenário pequeno (320x180), vira pixel grande;
 - draw(tela): desenha na tela grande (1280x720), para textos e cartões.
 
-Efeitos: BomDia (07:00), FimDia (18:00), Agendado (reunião marcada),
-Alarme (alarme do celular), Toast (aviso rápido) e Confete.
+Efeitos: BomDia (07:00), FimDia (18:00) e Toast (aviso rápido).
 """
 import math
 import random
@@ -18,53 +17,6 @@ from . import font
 CX = 640
 BANNER_Y = 250
 LARGURA_TELA = 1280
-
-# ---------- sprites em texto: cada letra é uma cor ----------
-CALENDARIO = [
-    "..K..........K..",
-    ".RKRRRRRRRRRRKR.",
-    ".RKRRRRRRRRRRKR.",
-    ".RRRRRRRRRRRRRR.",
-    ".RRRRRRRRRRRRRR.",
-    ".WWWWWWWWWWWWWW.",
-    ".WWWWWWWWWWWWWW.",
-    ".WWWWWWWWWWWWWW.",
-    ".WWWWWWWWWWWWWW.",
-    ".WWWWWWWWWWWWWW.",
-    ".WWWWWWWWWWWWWW.",
-    ".WWWWWWWWWWWWWW.",
-    ".WWWWWWWWWWWWWW.",
-    ".WWWWWWWWWWWWWW.",
-    ".GGGGGGGGGGGGGG.",
-]
-DESPERTADOR = [
-    ".YY..........YY.",
-    "YYYY........YYYY",
-    "YYY..KKKKKK..YYY",
-    ".Y.KKWWWWWWKK.Y.",
-    "..KWWWWKWWWWWK..",
-    ".KWWWWWKWWWWWWK.",
-    ".KWWWWWKWWWWWWK.",
-    "KWWWWWWKWWWWWWWK",
-    "KWWWWWWKKKKWWWWK",
-    "KWWWWWWWWWWWWWWK",
-    ".KWWWWWWWWWWWWK.",
-    ".KWWWWWWWWWWWWK.",
-    "..KWWWWWWWWWWK..",
-    "...KKWWWWWWKK...",
-    "..K..KKKKKK..K..",
-    ".K............K.",
-]
-CORES = {"K": (30, 30, 40), "R": (220, 60, 70), "W": (250, 250, 250), "G": (190, 190, 200), "Y": (255, 200, 60)}
-
-
-def sprite(linhas, escala, cores=CORES):
-    s = pygame.Surface((len(linhas[0]) * escala, len(linhas) * escala), pygame.SRCALPHA)
-    for y, linha in enumerate(linhas):
-        for x, ch in enumerate(linha):
-            if ch in cores:
-                s.fill(cores[ch], (x * escala, y * escala, escala, escala))
-    return s
 
 
 def ease_out_back(t):
@@ -81,7 +33,6 @@ def centro(tela, surf, y, cx=None):
 
 class Efeito:
     dur = 3.0
-    bloqueia = False      # True: fica até o usuário fechar (alarme)
 
     def __init__(self):
         self.t = 0.0
@@ -89,37 +40,14 @@ class Efeito:
 
     def update(self, dt):
         self.t += dt
-        if self.t >= self.dur and not self.bloqueia:
+        if self.t >= self.dur:
             self.vivo = False
-
-    def fechar(self):
-        self.vivo = False
 
     def draw_baixa(self, surf):
         pass
 
     def draw(self, tela):
         pass
-
-
-class Confete(Efeito):
-    CORES = [(255, 90, 90), (255, 200, 60), (90, 200, 255), (120, 230, 120), (220, 120, 255)]
-
-    def __init__(self, x, y, n=90, dur=3.0):
-        super().__init__()
-        self.dur = dur
-        self.p = [[x, y, random.uniform(-380, 380), random.uniform(-620, -150), random.choice(self.CORES)] for _ in range(n)]
-
-    def update(self, dt):
-        super().update(dt)
-        for p in self.p:
-            p[0] += p[2] * dt
-            p[1] += p[3] * dt
-            p[3] += 900 * dt          # gravidade
-
-    def draw(self, tela):
-        for x, y, *_, cor in self.p:
-            tela.fill(cor, (int(x) // 4 * 4, int(y) // 4 * 4, 8, 8))   # "trava" na grade de 4 px
 
 
 class Banner(Efeito):
@@ -211,88 +139,6 @@ class FimDia(Efeito):
 
     def draw(self, tela):
         self.banner.draw(tela)
-
-
-class Agendado(Efeito):
-    """Reunião marcada: o calendário entra voando, ganha o carimbo e solta confete."""
-    dur = 5.0
-
-    def __init__(self, pessoa, quando, assunto):
-        super().__init__()
-        self.pessoa, self.quando, self.assunto = pessoa, quando, assunto
-        self.cal = sprite(CALENDARIO, 14)
-        self.confete = None
-
-    def update(self, dt):
-        super().update(dt)
-        if self.t > 1.1 and self.confete is None:
-            self.confete = Confete(CX, 330, 120)
-        if self.confete:
-            self.confete.update(dt)
-
-    def draw(self, tela):
-        p = min(1.0, self.t / 0.9)
-        y = int(760 - (760 - 150) * ease_out_back(p))
-        x = CX - self.cal.get_width() // 2
-        fade = max(0, min(255, int(255 * (self.dur - self.t) / 0.6)))
-        cal = self.cal.copy()
-        cal.set_alpha(fade)
-        tela.blit(cal, (x, y))
-        dia = font.render(self.quando.split()[1][:5] if " " in self.quando else self.quando, 5, (40, 40, 50), familia="titulo")
-        dia = dia.copy()
-        dia.set_alpha(fade)
-        tela.blit(dia, (x + (self.cal.get_width() - dia.get_width()) // 2, y + 105))
-        if self.t > 1.1:
-            # carimbo: começa grande e "bate" no tamanho certo, com tremida
-            q = min(1.0, (self.t - 1.1) / 0.25)
-            escala = int(9 - 4 * q)
-            tremida = int(math.sin(self.t * 60) * 6 * (1 - q))
-            carimbo = font.render("AGENDADO!", escala, (60, 200, 90), shadow=(10, 40, 20), familia="titulo").copy()
-            carimbo.set_alpha(fade)
-            centro(tela, carimbo, 470 + tremida)
-            info = font.render(f"{self.quando} com {self.pessoa}", 3, (255, 255, 255), shadow=(20, 20, 30)).copy()
-            info.set_alpha(fade)
-            centro(tela, info, 540)
-        if self.confete:
-            self.confete.draw(tela)
-
-
-class Alarme(Efeito):
-    """Alarme do celular: despertador tremendo, borda piscando. Fica até fechar."""
-    dur = 45.0
-    bloqueia = True
-
-    def __init__(self, titulo, texto):
-        super().__init__()
-        self.titulo, self.texto = titulo, texto
-        self.relogio = sprite(DESPERTADOR, 16)
-
-    def update(self, dt):
-        super().update(dt)
-        if self.t > self.dur:
-            self.vivo = False
-
-    def draw(self, tela):
-        w, h = tela.get_size()
-        pisca = (math.sin(self.t * 10) + 1) / 2
-        borda = int(10 + 14 * pisca)
-        cor = (255, int(60 + 80 * pisca), 60)
-        for r in [(0, 0, w, borda), (0, h - borda, w, borda), (0, 0, borda, h), (w - borda, 0, borda, h)]:
-            tela.fill(cor, r)
-        fundo = pygame.Surface((w, h), pygame.SRCALPHA)
-        fundo.fill((60, 0, 0, 90))
-        tela.blit(fundo, (0, 0))
-        dx = int(math.sin(self.t * 45) * 10)
-        ang = math.sin(self.t * 30) * 8
-        relogio = pygame.transform.rotate(self.relogio, ang)
-        tela.blit(relogio, ((w - relogio.get_width()) // 2 + dx, 110))
-        caixa = pygame.Surface((760, 170), pygame.SRCALPHA)
-        caixa.fill((30, 0, 0, 170))
-        tela.blit(caixa, (w // 2 - 380, 386))
-        centro(tela, font.render("ALARME!", 8, (255, 240, 120), shadow=(60, 0, 0), familia="titulo"), 396, w // 2)
-        centro(tela, font.render(self.texto or self.titulo, 3, (255, 255, 255), shadow=(60, 0, 0)), 476, w // 2)
-        if int(self.t * 2) % 2:
-            centro(tela, font.render("clique ou aperte qualquer tecla", 2, (255, 220, 220)), 516, w // 2)
 
 
 class Toast(Efeito):

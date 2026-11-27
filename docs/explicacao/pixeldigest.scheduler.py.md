@@ -12,7 +12,7 @@ Agendador de tarefas por tempo: são os gatilhos de horário do projeto (07:00, 
 - Diario: roda uma vez por dia num horário (07:00 resumo, 18:00 fim do expediente).
   Se o PC ligar atrasado (até 2 h depois), ainda roda. Lembra o último dia em
   data/agenda.json para não repetir se o programa reiniciar.
-- Intervalo: roda a cada N segundos (clima, resumo, Teams, reenvio de notificações).
+- Intervalo: roda a cada N segundos (clima, fontes, reenvio de notificações).
 """
 ```
 

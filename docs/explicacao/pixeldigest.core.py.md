@@ -2,15 +2,15 @@
 
 [Voltar ao índice](README.md) · [Ver o arquivo](../../pixeldigest/core.py)
 
-O Motor é o coração da automação. Ele roda numa thread separada da tela e liga cada gatilho à sua ação: horários, novidades nas fontes, alarme do celular e comandos digitados. Conversa com a tela por duas filas.
+O Motor é o coração da automação. Ele roda numa thread separada da tela e liga cada gatilho à sua ação: horários, novidades nas fontes e comandos vindos da tela. Conversa com a tela por duas filas.
 
 ### Linhas 1 a 16
 
 ```python
 """O motor: roda em segundo plano, liga os gatilhos às ações.
 
-    gatilho (horário, novidade numa fonte, alarme, comando na tela)
-        -> processamento (coletar, ordenar, resumir e-mails, achar horário livre)
+    gatilho (horário, novidade numa fonte, comando na tela)
+        -> processamento (coletar, ordenar, resumir e-mails)
             -> saída (evento para a tela + Discord + celular + arquivo JSON)
 
 Para não repetir requisições à toa:
@@ -110,36 +110,12 @@ Importa o conector de clima.
 ### Linha 28
 
 ```python
-from .connectors.demo import pedido_demo
-```
-
-Importa um pedido de reunião de exemplo, usado na demonstração.
-
-### Linha 29
-
-```python
-from .meetings import Agendador, eh_pedido, rotulo
-```
-
-Importa do agendador: a classe `Agendador`, a função que reconhece pedido de reunião e a que formata um horário.
-
-### Linha 30
-
-```python
 from .notify import Notificador
 ```
 
 Importa o notificador (Discord e ntfy).
 
-### Linha 31
-
-```python
-from .phone import OuvinteAlarme
-```
-
-Importa o ouvinte do alarme do celular.
-
-### Linha 32
+### Linha 29
 
 ```python
 from .scheduler import Agenda, Diario, Intervalo
@@ -147,7 +123,7 @@ from .scheduler import Agenda, Diario, Intervalo
 
 Importa as classes do agendador de tarefas.
 
-### Linha 34
+### Linha 31
 
 ```python
 log = logging.getLogger(__name__)
@@ -155,16 +131,16 @@ log = logging.getLogger(__name__)
 
 Logger do módulo.
 
-### Linhas 36 a 37
+### Linhas 33 a 34
 
 ```python
 # De quanto em quanto tempo (segundos) cada tipo de fonte é conferido
-INTERVALOS = {"gmail": 120, "slack": 600, "clickup": 900, "zoom": 1800, "microsoft": 900}
+INTERVALOS = {"gmail": 120, "slack": 600, "clickup": 900}
 ```
 
-De quanto em quanto tempo cada tipo de fonte é conferido, em segundos: Gmail a cada 2 min (a conferência é barata), Slack 10 min, ClickUp 15 min, Zoom 30 min, Microsoft 15 min.
+De quanto em quanto tempo cada tipo de fonte é conferido, em segundos: Gmail a cada 2 min (a conferência é barata), Slack 10 min e ClickUp 15 min.
 
-### Linhas 40 a 41
+### Linhas 37 a 38
 
 ```python
 class Fonte:
@@ -173,7 +149,7 @@ class Fonte:
 
 Classe `Fonte`: junta um conector com o resultado da última busca e o horário da próxima conferência.
 
-### Linhas 43 a 44
+### Linhas 40 a 41
 
 ```python
     def __init__(self, conector):
@@ -182,7 +158,7 @@ Classe `Fonte`: junta um conector com o resultado da última busca e o horário 
 
 Guarda o conector.
 
-### Linha 45
+### Linha 42
 
 ```python
         self.intervalo = INTERVALOS.get(conector.tipo, 900)
@@ -190,7 +166,7 @@ Guarda o conector.
 
 Pega o intervalo do tipo; se o tipo não estiver no dicionário, usa 15 min.
 
-### Linha 46
+### Linha 43
 
 ```python
         self.proxima = time.time() + self.intervalo
@@ -198,7 +174,7 @@ Pega o intervalo do tipo; se o tipo não estiver no dicionário, usa 15 min.
 
 Próxima conferência: agora mais o intervalo.
 
-### Linha 47
+### Linha 44
 
 ```python
         self.itens = None          # None = ainda não buscou
@@ -206,7 +182,7 @@ Próxima conferência: agora mais o intervalo.
 
 `None` quer dizer que ainda não buscou nada (diferente de lista vazia, que quer dizer que buscou e não veio nada).
 
-### Linha 48
+### Linha 45
 
 ```python
         self.erro = None
@@ -214,7 +190,7 @@ Próxima conferência: agora mais o intervalo.
 
 Último erro da fonte, se houver.
 
-### Linha 51
+### Linha 48
 
 ```python
 class Motor(threading.Thread):
@@ -222,7 +198,7 @@ class Motor(threading.Thread):
 
 O `Motor` herda de `threading.Thread`: ele é uma thread, e o código do método `run` roda em paralelo à tela.
 
-### Linhas 52 a 53
+### Linhas 49 a 50
 
 ```python
     def __init__(self, cfg):
@@ -231,7 +207,7 @@ O `Motor` herda de `threading.Thread`: ele é uma thread, e o código do método
 
 Construtor. `daemon=True` faz a thread morrer junto com o programa (não segura o processo aberto). O nome "motor" aparece em logs e ferramentas de depuração.
 
-### Linha 54
+### Linha 51
 
 ```python
         self.cfg = cfg
@@ -239,23 +215,23 @@ Construtor. `daemon=True` faz a thread morrer junto com o programa (não segura 
 
 Guarda a configuração.
 
-### Linha 55
+### Linha 52
 
 ```python
         self.eventos = queue.Queue()      # motor -> tela
 ```
 
-Fila de eventos do motor para a tela (resumo novo, clima, alarme, erro...).
+Fila de eventos do motor para a tela (resumo novo, clima, animações, erro...).
 
-### Linha 56
+### Linha 53
 
 ```python
         self.comandos = queue.Queue()     # tela -> motor
 ```
 
-Fila de comandos da tela para o motor (atualizar, marcar reunião, limpar...).
+Fila de comandos da tela para o motor (atualizar, limpar, atalhos da demonstração).
 
-### Linha 57
+### Linha 54
 
 ```python
         self.parar = threading.Event()
@@ -263,7 +239,7 @@ Fila de comandos da tela para o motor (atualizar, marcar reunião, limpar...).
 
 Sinal de parada. `Event` é uma bandeira compartilhada entre threads: começa desligada e `set()` liga.
 
-### Linha 58
+### Linha 55
 
 ```python
         self.nome = cfg["usuario"]["nome"]
@@ -271,7 +247,7 @@ Sinal de parada. `Event` é uma bandeira compartilhada entre threads: começa de
 
 Nome do usuário, usado nas mensagens.
 
-### Linha 59
+### Linha 56
 
 ```python
         self.conectores, self.erros_config = connectors.montar(cfg)
@@ -279,7 +255,7 @@ Nome do usuário, usado nas mensagens.
 
 Monta os conectores das empresas ativas e guarda também os erros de configuração (ex.: chave faltando).
 
-### Linha 60
+### Linha 57
 
 ```python
         self.fontes = [Fonte(c) for c in self.conectores]
@@ -287,7 +263,7 @@ Monta os conectores das empresas ativas e guarda também os erros de configuraç
 
 Cria uma `Fonte` para cada conector.
 
-### Linha 61
+### Linha 58
 
 ```python
         self.cores = {e["nome"]: e.get("cor", "#5ab0ff") for e in cfg["empresas"]}
@@ -295,7 +271,7 @@ Cria uma `Fonte` para cada conector.
 
 Dicionário empresa para cor, usado na tela e nas notificações. É uma dict comprehension.
 
-### Linha 62
+### Linha 59
 
 ```python
         self.notificador = Notificador(cfg)
@@ -303,7 +279,7 @@ Dicionário empresa para cor, usado na tela e nas notificações. É uma dict co
 
 Cria o notificador.
 
-### Linha 63
+### Linha 60
 
 ```python
         self.vistos = digest.Vistos()
@@ -311,7 +287,7 @@ Cria o notificador.
 
 Cria o controle de itens já avisados.
 
-### Linha 64
+### Linha 61
 
 ```python
         self.limpos = self._ler_limpos()      # itens que o usuário tirou do resumo
@@ -319,7 +295,7 @@ Cria o controle de itens já avisados.
 
 Carrega os itens que o usuário apagou do resumo.
 
-### Linhas 65 a 67
+### Linhas 62 a 64
 
 ```python
         self.clima = None
@@ -329,31 +305,7 @@ Carrega os itens que o usuário apagou do resumo.
 
 Estado atual: clima, resumo e o dicionário de resumos de e-mail por conta. Começam vazios.
 
-### Linha 68
-
-```python
-        self.agendador = self._montar_agendador()
-```
-
-Cria o agendador de reuniões, se houver uma empresa com Microsoft e agendador ligado.
-
-### Linha 69
-
-```python
-        self.ultima_checagem_teams = datetime.now().astimezone()
-```
-
-Momento da última conferência do Teams (para buscar só mensagens novas).
-
-### Linha 70
-
-```python
-        self.alarme = OuvinteAlarme(self._alarme_tocou)
-```
-
-Cria o ouvinte do alarme e passa a função que deve ser chamada quando o alarme tocar (callback).
-
-### Linha 72
+### Linha 66
 
 ```python
         self.agenda = Agenda()
@@ -361,7 +313,7 @@ Cria o ouvinte do alarme e passa a função que deve ser chamada quando o alarme
 
 Cria a agenda de tarefas por tempo.
 
-### Linha 73
+### Linha 67
 
 ```python
         h = cfg["horarios"]
@@ -369,7 +321,7 @@ Cria a agenda de tarefas por tempo.
 
 Atalho para os horários.
 
-### Linha 74
+### Linha 68
 
 ```python
         self.agenda.adicionar(Diario("bom_dia", h["inicio_dia"], self.bom_dia))
@@ -377,7 +329,7 @@ Atalho para os horários.
 
 Tarefa diária no horário de início do dia: chama `bom_dia`. Repare que a função é passada sem parênteses (`self.bom_dia`): passamos a função em si, para ser chamada depois.
 
-### Linha 75
+### Linha 69
 
 ```python
         self.agenda.adicionar(Diario("fim_do_dia", h["fim_dia"], self.fim_do_dia))
@@ -385,7 +337,7 @@ Tarefa diária no horário de início do dia: chama `bom_dia`. Repare que a fun�
 
 Tarefa diária no fim do dia: chama `fim_do_dia`.
 
-### Linha 76
+### Linha 70
 
 ```python
         self.agenda.adicionar(Intervalo("clima", 30 * 60, self.atualizar_clima))
@@ -393,7 +345,7 @@ Tarefa diária no fim do dia: chama `fim_do_dia`.
 
 A cada 30 min atualiza o clima.
 
-### Linha 77
+### Linha 71
 
 ```python
         self.agenda.adicionar(Intervalo("fontes", 30, self.conferir_fontes))
@@ -401,7 +353,7 @@ A cada 30 min atualiza o clima.
 
 A cada 30 s confere quais fontes chegaram na hora de ser conferidas.
 
-### Linha 78
+### Linha 72
 
 ```python
         self.agenda.adicionar(Intervalo("pendentes", 5 * 60, self.notificador.reenviar_pendentes))
@@ -409,36 +361,15 @@ A cada 30 s confere quais fontes chegaram na hora de ser conferidas.
 
 A cada 5 min tenta reenviar notificações que falharam.
 
-### Linhas 79 a 80
+### Linha 74
 
 ```python
-        if self.agendador and not cfg["demo"]:
-            self.agenda.adicionar(Intervalo("teams", 60, self.checar_teams))
+    # ---------- itens tirados do resumo ----------
 ```
 
-Se existe agendador e não é demonstração, confere o Teams a cada minuto atrás de pedidos de reunião.
+Comentário que separa a parte dos itens que o usuário tirou do resumo.
 
-### Linha 82
-
-```python
-    # ---------- montagem ----------
-```
-
-Comentário que separa a parte de montagem.
-
-### Linhas 83 a 87
-
-```python
-    def _montar_agendador(self):
-        for c in self.conectores:
-            if c.tipo == "microsoft" and getattr(c, "usar", {}).get("agendador"):
-                return Agendador(self.cfg, c)
-        return None
-```
-
-Procura um conector Microsoft com o agendador ligado e cria o `Agendador` com ele. `getattr(c, "usar", {})` lê o atributo `usar` ou devolve `{}` se o conector não tiver. Se não achar, devolve `None`.
-
-### Linhas 89 a 94
+### Linhas 75 a 80
 
 ```python
     @staticmethod
@@ -451,7 +382,7 @@ Procura um conector Microsoft com o agendador ligado e cria o `Agendador` com el
 
 `@staticmethod` indica um método que não usa `self`. Lê o arquivo `data/limpos.json` com as chaves dos itens apagados; se não existir ou estiver corrompido, começa com um conjunto vazio.
 
-### Linhas 96 a 97
+### Linhas 82 a 83
 
 ```python
     def _salvar_limpos(self):
@@ -460,7 +391,7 @@ Procura um conector Microsoft com o agendador ligado e cria o `Agendador` com el
 
 Grava as chaves apagadas no arquivo, ordenadas, guardando só as últimas 3000.
 
-### Linha 99
+### Linha 85
 
 ```python
     def limpar(self, chaves=None):
@@ -468,7 +399,7 @@ Grava as chaves apagadas no arquivo, ordenadas, guardando só as últimas 3000.
 
 Tira itens do resumo: todos (sem argumento) ou só as chaves passadas.
 
-### Linha 100
+### Linha 86
 
 ```python
         """Tira itens do resumo (todos, ou só as chaves passadas). Novidades continuam chegando."""
@@ -476,7 +407,7 @@ Tira itens do resumo: todos (sem argumento) ou só as chaves passadas.
 
 Docstring: novidades continuam chegando depois de limpar.
 
-### Linhas 101 a 102
+### Linhas 87 a 88
 
 ```python
         if not self.resumo:
@@ -485,7 +416,7 @@ Docstring: novidades continuam chegando depois de limpar.
 
 Se ainda não há resumo, não faz nada.
 
-### Linha 103
+### Linha 89
 
 ```python
         chaves = set(chaves) if chaves else {i.chave() for i in self.resumo.itens}
@@ -493,7 +424,7 @@ Se ainda não há resumo, não faz nada.
 
 Se vieram chaves, usa elas; senão, pega as chaves de todos os itens do resumo atual.
 
-### Linha 104
+### Linha 90
 
 ```python
         self.limpos |= chaves
@@ -501,7 +432,7 @@ Se vieram chaves, usa elas; senão, pega as chaves de todos os itens do resumo a
 
 `|=` faz a união dos conjuntos: acrescenta as chaves novas às já apagadas.
 
-### Linha 105
+### Linha 91
 
 ```python
         self._salvar_limpos()
@@ -509,7 +440,7 @@ Se vieram chaves, usa elas; senão, pega as chaves de todos os itens do resumo a
 
 Salva no arquivo, para continuar valendo se o programa reabrir.
 
-### Linha 106
+### Linha 92
 
 ```python
         self.resumo.itens = [i for i in self.resumo.itens if i.chave() not in self.limpos]
@@ -517,7 +448,7 @@ Salva no arquivo, para continuar valendo se o programa reabrir.
 
 Remove os itens apagados do resumo atual.
 
-### Linha 107
+### Linha 93
 
 ```python
         self.emitir("resumo", resumo=self.resumo, cores=self.cores)
@@ -525,7 +456,7 @@ Remove os itens apagados do resumo atual.
 
 Avisa a tela para redesenhar o resumo.
 
-### Linhas 109 a 110
+### Linhas 95 a 96
 
 ```python
     def emitir(self, tipo, **dados):
@@ -534,7 +465,7 @@ Avisa a tela para redesenhar o resumo.
 
 `emitir` coloca um evento na fila para a tela. `**dados` junta os argumentos nomeados num dicionário, ex.: `emitir("erro", texto="x")` vira `("erro", {"texto": "x"})`.
 
-### Linha 112
+### Linha 98
 
 ```python
     def avisar(self, titulo, texto, cor="#5ab0ff", **kw):
@@ -542,7 +473,7 @@ Avisa a tela para redesenhar o resumo.
 
 Envia uma notificação para o Discord e o celular.
 
-### Linha 113
+### Linha 99
 
 ```python
         """Notifica no Discord e no celular sem travar o motor."""
@@ -550,7 +481,7 @@ Envia uma notificação para o Discord e o celular.
 
 Docstring: sem travar o motor.
 
-### Linhas 114 a 116
+### Linhas 100 a 102
 
 ```python
         if self.notificador.ativo():
@@ -560,7 +491,7 @@ Docstring: sem travar o motor.
 
 Se algum canal estiver configurado, cria uma thread só para o envio (a rede pode demorar). `target` é a função, `args` os argumentos posicionais e `kwargs` os nomeados. `start()` começa a thread.
 
-### Linha 118
+### Linha 104
 
 ```python
     # ---------- fontes ----------
@@ -568,7 +499,7 @@ Se algum canal estiver configurado, cria uma thread só para o envio (a rede pod
 
 Comentário da parte das fontes.
 
-### Linha 119
+### Linha 105
 
 ```python
     def atualizar_fonte(self, fonte, forcar=False):
@@ -576,7 +507,7 @@ Comentário da parte das fontes.
 
 Busca uma fonte. Devolve `True` se algo mudou.
 
-### Linha 120
+### Linha 106
 
 ```python
         """Busca uma fonte. Sem 'forcar', pergunta antes se há novidade. Devolve True se mudou algo."""
@@ -584,7 +515,7 @@ Busca uma fonte. Devolve `True` se algo mudou.
 
 Docstring.
 
-### Linha 121
+### Linha 107
 
 ```python
         c = fonte.conector
@@ -592,7 +523,7 @@ Docstring.
 
 Atalho para o conector.
 
-### Linhas 122 a 124
+### Linhas 108 a 110
 
 ```python
         try:
@@ -602,7 +533,7 @@ Atalho para o conector.
 
 Sem `forcar`, se a fonte já buscou antes e o conector sabe responder se há novidade (`hasattr` confere se o método existe), pergunta primeiro. Se não houver novidade, não busca e devolve `False`. É isso que economiza requisições.
 
-### Linha 125
+### Linha 111
 
 ```python
             fonte.itens, fonte.erro = c.coletar(), None
@@ -610,7 +541,7 @@ Sem `forcar`, se a fonte já buscou antes e o conector sabe responder se há nov
 
 Busca os itens e limpa o erro.
 
-### Linhas 126 a 129
+### Linhas 112 a 115
 
 ```python
         except (net.ApiError, ConfigError) as exc:
@@ -621,7 +552,7 @@ Busca os itens e limpa o erro.
 
 Erro esperado: guarda a mensagem, registra no log e devolve `True` (o erro é uma mudança que deve aparecer na tela).
 
-### Linhas 130 a 133
+### Linhas 116 a 119
 
 ```python
         except Exception as exc:           # nunca deixa uma fonte derrubar o resto
@@ -632,7 +563,7 @@ Erro esperado: guarda a mensagem, registra no log e devolve `True` (o erro é um
 
 Erro inesperado: mesmo tratamento, com o rastro completo no log.
 
-### Linhas 134 a 135
+### Linhas 120 a 121
 
 ```python
         if c.tipo == "gmail" and c.opcoes.get("resumo_ia", True):
@@ -641,7 +572,7 @@ Erro inesperado: mesmo tratamento, com o rastro completo no log.
 
 Se a fonte é Gmail e o resumo com IA não foi desligado, dispara o resumo dos e-mails.
 
-### Linha 136
+### Linha 122
 
 ```python
         return True
@@ -649,7 +580,7 @@ Se a fonte é Gmail e o resumo com IA não foi desligado, dispara o resumo dos e
 
 Devolve `True` porque a fonte foi atualizada.
 
-### Linha 138
+### Linha 124
 
 ```python
     def montar_resumo(self, avisar_urgentes=True):
@@ -657,7 +588,7 @@ Devolve `True` porque a fonte foi atualizada.
 
 Monta o resumo com o que as fontes já têm, sem buscar nada.
 
-### Linha 139
+### Linha 125
 
 ```python
         """Junta o que cada fonte já tem (sem buscar nada) e manda para a tela."""
@@ -665,7 +596,7 @@ Monta o resumo com o que as fontes já têm, sem buscar nada.
 
 Docstring.
 
-### Linha 140
+### Linha 126
 
 ```python
         itens = [i for f in self.fontes for i in (f.itens or []) if i.chave() not in self.limpos]
@@ -673,7 +604,7 @@ Docstring.
 
 Junta os itens de todas as fontes (comprehension com dois `for`) tirando os que o usuário apagou. `f.itens or []` cobre a fonte que ainda não buscou.
 
-### Linha 141
+### Linha 127
 
 ```python
         erros = self.erros_config + [f.erro for f in self.fontes if f.erro]
@@ -681,7 +612,7 @@ Junta os itens de todas as fontes (comprehension com dois `for`) tirando os que 
 
 Junta os erros de configuração com os erros de cada fonte.
 
-### Linha 142
+### Linha 128
 
 ```python
         self.resumo = digest.Digest(gerado_em=datetime.now(), itens=digest.ordenar(itens), clima=self.clima, erros=erros)
@@ -689,7 +620,7 @@ Junta os erros de configuração com os erros de cada fonte.
 
 Cria o `Digest` com os itens ordenados.
 
-### Linha 143
+### Linha 129
 
 ```python
         digest.salvar(self.resumo)
@@ -697,7 +628,7 @@ Cria o `Digest` com os itens ordenados.
 
 Salva o JSON do dia.
 
-### Linha 144
+### Linha 130
 
 ```python
         self.emitir("resumo", resumo=self.resumo, cores=self.cores)
@@ -705,7 +636,7 @@ Salva o JSON do dia.
 
 Manda o resumo para a tela.
 
-### Linhas 145 a 146
+### Linhas 131 a 132
 
 ```python
         if avisar_urgentes:
@@ -714,7 +645,7 @@ Manda o resumo para a tela.
 
 Se for para avisar urgentes, pega só os urgentes que ainda não foram avisados.
 
-### Linha 147
+### Linha 133
 
 ```python
             if novos:   # um aviso só com todos os urgentes novos (evita limite do Discord)
@@ -722,7 +653,7 @@ Se for para avisar urgentes, pega só os urgentes que ainda não foram avisados.
 
 Se houver novos, manda um aviso só com todos eles. O comentário explica: um aviso por item estouraria o limite de mensagens do Discord.
 
-### Linhas 148 a 149
+### Linhas 134 a 135
 
 ```python
                 agora = datetime.now().astimezone()
@@ -731,7 +662,7 @@ Se houver novos, manda um aviso só com todos eles. O comentário explica: um av
 
 Monta o texto com até 8 linhas.
 
-### Linha 150
+### Linha 136
 
 ```python
                 self.avisar(f"‼️ {len(novos)} novidade(s) urgente(s)", texto, "#ff5050", tags=["warning"], prioridade=4)
@@ -739,7 +670,7 @@ Monta o texto com até 8 linhas.
 
 Envia com cor vermelha, tag de alerta e prioridade 4 (alta no ntfy, faz o celular tocar).
 
-### Linhas 151 a 152
+### Linhas 137 a 138
 
 ```python
                 for item in novos[:3]:
@@ -748,7 +679,7 @@ Envia com cor vermelha, tag de alerta e prioridade 4 (alta no ntfy, faz o celula
 
 Mostra na tela um aviso pequeno (toast) para os três primeiros, com a cor da empresa.
 
-### Linha 153
+### Linha 139
 
 ```python
         return self.resumo
@@ -756,7 +687,7 @@ Mostra na tela um aviso pequeno (toast) para os três primeiros, com a cor da em
 
 Devolve o resumo.
 
-### Linha 155
+### Linha 141
 
 ```python
     def atualizar_resumo(self, avisar_urgentes=True, forcar=True):
@@ -764,7 +695,7 @@ Devolve o resumo.
 
 Busca completa em todas as fontes.
 
-### Linha 156
+### Linha 142
 
 ```python
         """Busca completa em todas as fontes (ao abrir, no botão Atualizar e no bom dia)."""
@@ -772,7 +703,7 @@ Busca completa em todas as fontes.
 
 Docstring: usada ao abrir, no botão Atualizar e no bom dia.
 
-### Linhas 157 a 159
+### Linhas 143 a 145
 
 ```python
         for f in self.fontes:
@@ -782,7 +713,7 @@ Docstring: usada ao abrir, no botão Atualizar e no bom dia.
 
 Atualiza cada fonte (forçando, por padrão) e reagenda a próxima conferência dela.
 
-### Linha 160
+### Linha 146
 
 ```python
         return self.montar_resumo(avisar_urgentes)
@@ -790,7 +721,7 @@ Atualiza cada fonte (forçando, por padrão) e reagenda a próxima conferência 
 
 Monta o resumo e devolve.
 
-### Linha 162
+### Linha 148
 
 ```python
     def conferir_fontes(self):
@@ -798,7 +729,7 @@ Monta o resumo e devolve.
 
 Chamada a cada 30 segundos pela agenda.
 
-### Linha 163
+### Linha 149
 
 ```python
         """A cada 30 s: confere só as fontes cujo tempo chegou e só remonta se algo mudou."""
@@ -806,7 +737,7 @@ Chamada a cada 30 segundos pela agenda.
 
 Docstring.
 
-### Linha 164
+### Linha 150
 
 ```python
         agora, mudou = time.time(), False
@@ -814,7 +745,7 @@ Docstring.
 
 Pega a hora atual e começa com "nada mudou".
 
-### Linhas 165 a 168
+### Linhas 151 a 154
 
 ```python
         for f in self.fontes:
@@ -825,7 +756,7 @@ Pega a hora atual e começa com "nada mudou".
 
 Para cada fonte cuja hora chegou: reagenda e atualiza. `mudou |= ...` faz "ou" lógico acumulado: basta uma fonte mudar para `mudou` ficar `True`.
 
-### Linhas 169 a 170
+### Linhas 155 a 156
 
 ```python
         if mudou:
@@ -834,7 +765,7 @@ Para cada fonte cuja hora chegou: reagenda e atualiza. `mudou |= ...` faz "ou" l
 
 Só remonta o resumo se algo mudou.
 
-### Linha 172
+### Linha 158
 
 ```python
     def resumir_emails(self, conector):
@@ -842,7 +773,7 @@ Só remonta o resumo se algo mudou.
 
 Resume os e-mails de uma conta com IA.
 
-### Linha 173
+### Linha 159
 
 ```python
         """Resumo com IA dos e-mails de uma conta, em segundo plano (a chamada demora alguns segundos)."""
@@ -850,7 +781,7 @@ Resume os e-mails de uma conta com IA.
 
 Docstring: roda em segundo plano porque a chamada ao Claude leva alguns segundos.
 
-### Linha 174
+### Linha 160
 
 ```python
         conta = conector.email or conector.empresa
@@ -858,7 +789,7 @@ Docstring: roda em segundo plano porque a chamada ao Claude leva alguns segundos
 
 Identifica a conta pelo e-mail (ou pelo nome da empresa, se o e-mail ainda não for conhecido).
 
-### Linha 175
+### Linha 161
 
 ```python
         mensagens = list(conector.mensagens)
@@ -866,7 +797,7 @@ Identifica a conta pelo e-mail (ou pelo nome da empresa, se o e-mail ainda não 
 
 Copia a lista de mensagens, para a thread trabalhar numa cópia que não muda no meio.
 
-### Linha 177
+### Linha 163
 
 ```python
         def trabalho():
@@ -874,7 +805,7 @@ Copia a lista de mensagens, para a thread trabalhar numa cópia que não muda no
 
 Função interna (definida dentro de outra) que a thread vai executar. Ela enxerga as variáveis de fora (`conta`, `mensagens`), o que se chama closure.
 
-### Linhas 178 a 179
+### Linhas 164 a 165
 
 ```python
             r = resumo_email.resumir(conta, mensagens, os.getenv("ANTHROPIC_API_KEY", "").strip(),
@@ -883,7 +814,7 @@ Função interna (definida dentro de outra) que a thread vai executar. Ela enxer
 
 Chama o resumo com a conta, as mensagens, a chave do Claude lida do ambiente e o modelo configurado.
 
-### Linha 180
+### Linha 166
 
 ```python
             r["empresa"] = conector.empresa
@@ -891,7 +822,7 @@ Chama o resumo com a conta, as mensagens, a chave do Claude lida do ambiente e o
 
 Marca de qual empresa é o resumo.
 
-### Linha 181
+### Linha 167
 
 ```python
             self.resumos_email[conta] = r
@@ -899,7 +830,7 @@ Marca de qual empresa é o resumo.
 
 Guarda o resumo dessa conta.
 
-### Linha 182
+### Linha 168
 
 ```python
             self.emitir("emails", resumos=dict(self.resumos_email))
@@ -907,7 +838,7 @@ Guarda o resumo dessa conta.
 
 Manda para a tela uma cópia de todos os resumos (`dict(...)` copia, para a tela não ler o dicionário enquanto ele muda).
 
-### Linha 183
+### Linha 169
 
 ```python
         threading.Thread(target=trabalho, daemon=True).start()
@@ -915,7 +846,7 @@ Manda para a tela uma cópia de todos os resumos (`dict(...)` copia, para a tela
 
 Começa a thread.
 
-### Linha 185
+### Linha 171
 
 ```python
     # ---------- tarefas ----------
@@ -923,7 +854,7 @@ Começa a thread.
 
 Comentário da parte das tarefas.
 
-### Linhas 186 a 189
+### Linhas 172 a 175
 
 ```python
     def atualizar_clima(self):
@@ -934,7 +865,7 @@ Comentário da parte das tarefas.
 
 Busca o clima e manda para a tela.
 
-### Linhas 190 a 191
+### Linhas 176 a 177
 
 ```python
         except net.ApiError as exc:
@@ -943,7 +874,7 @@ Busca o clima e manda para a tela.
 
 Se falhar, manda o erro para a tela em vez de quebrar.
 
-### Linha 193
+### Linha 179
 
 ```python
     def bom_dia(self):
@@ -951,7 +882,7 @@ Se falhar, manda o erro para a tela em vez de quebrar.
 
 Ação das 07:00.
 
-### Linha 194
+### Linha 180
 
 ```python
         self.atualizar_clima()
@@ -959,7 +890,7 @@ Ação das 07:00.
 
 Atualiza o clima.
 
-### Linha 195
+### Linha 181
 
 ```python
         r = self.atualizar_resumo(avisar_urgentes=False)
@@ -967,7 +898,7 @@ Atualiza o clima.
 
 Faz a busca completa sem avisar urgentes (o resumo inteiro já será enviado).
 
-### Linha 196
+### Linha 182
 
 ```python
         self.vistos.novos(r.itens)       # o que já está no resumo não precisa de aviso separado
@@ -975,7 +906,7 @@ Faz a busca completa sem avisar urgentes (o resumo inteiro já será enviado).
 
 Marca todos os itens como vistos, para não gerar avisos separados depois.
 
-### Linha 197
+### Linha 183
 
 ```python
         titulo, texto, campos = digest.texto_resumo(r, self.nome)
@@ -983,7 +914,7 @@ Marca todos os itens como vistos, para não gerar avisos separados depois.
 
 Monta o texto do resumo.
 
-### Linha 198
+### Linha 184
 
 ```python
         self.avisar(titulo, texto, "#ffcc4d", campos=campos, tags=["sunny"])
@@ -991,7 +922,7 @@ Monta o texto do resumo.
 
 Envia em amarelo, com os campos por empresa e a tag de sol.
 
-### Linha 199
+### Linha 185
 
 ```python
         self.emitir("bom_dia", resumo=r)
@@ -999,7 +930,7 @@ Envia em amarelo, com os campos por empresa e a tag de sol.
 
 Avisa a tela para mostrar a animação de bom dia.
 
-### Linha 201
+### Linha 187
 
 ```python
     def fim_do_dia(self):
@@ -1007,7 +938,7 @@ Avisa a tela para mostrar a animação de bom dia.
 
 Ação das 18:00.
 
-### Linha 202
+### Linha 188
 
 ```python
         r = self.resumo or self.atualizar_resumo(avisar_urgentes=False)
@@ -1015,7 +946,7 @@ Ação das 18:00.
 
 Usa o resumo atual ou, se ainda não existir, busca.
 
-### Linhas 203 a 204
+### Linhas 189 a 190
 
 ```python
         titulo, texto = digest.texto_fim(r, self.nome)
@@ -1024,7 +955,7 @@ Usa o resumo atual ou, se ainda não existir, busca.
 
 Monta e envia o texto de fim do expediente em roxo, com a tag de lua.
 
-### Linha 205
+### Linha 191
 
 ```python
         self.emitir("fim_do_dia")
@@ -1032,116 +963,7 @@ Monta e envia o texto de fim do expediente em roxo, com a tag de lua.
 
 Avisa a tela para mostrar a animação de fim do dia.
 
-### Linha 207
-
-```python
-    def checar_teams(self):
-```
-
-Confere o Teams atrás de pedidos de reunião.
-
-### Linha 208
-
-```python
-        desde, self.ultima_checagem_teams = self.ultima_checagem_teams, datetime.now().astimezone()
-```
-
-Guarda o momento da conferência anterior em `desde` e atualiza para agora, numa linha só.
-
-### Linhas 209 a 210
-
-```python
-        try:
-            mensagens = self.agendador.conector.mensagens_novas(desde)
-```
-
-Busca as mensagens recebidas desde a última conferência.
-
-### Linhas 211 a 214
-
-```python
-        except net.ApiError as exc:
-            self.ultima_checagem_teams = desde       # tenta o mesmo intervalo na próxima
-            self.emitir("erro", texto=str(exc))
-            return
-```
-
-Se falhar, volta o marcador para o valor anterior (assim as mensagens desse intervalo serão buscadas na próxima vez), manda o erro para a tela e sai.
-
-### Linhas 215 a 217
-
-```python
-        for msg in mensagens:
-            if eh_pedido(msg["texto"], self.cfg["reunioes"]["palavras"]):
-                self.tratar_pedido(msg)
-```
-
-Para cada mensagem, se ela parece um pedido de reunião (contém uma das palavras configuradas), trata o pedido.
-
-### Linha 219
-
-```python
-    def tratar_pedido(self, msg):
-```
-
-Trata um pedido de reunião.
-
-### Linhas 220 a 221
-
-```python
-        try:
-            pedido = self.agendador.de_mensagem(msg)
-```
-
-Pede ao agendador para descobrir o e-mail da pessoa e buscar os horários livres dos dois.
-
-### Linhas 222 a 224
-
-```python
-        except (net.ApiError, ValueError) as exc:
-            self.emitir("erro", texto=f"pedido de reunião de {msg['nome']}: {exc}")
-            return
-```
-
-Se falhar, avisa na tela com o nome de quem pediu.
-
-### Linha 225
-
-```python
-        opcoes = "\n".join(f"• {rotulo(h)}" for h in pedido.horarios)
-```
-
-Monta a lista de horários, um por linha, com um marcador na frente.
-
-### Linhas 226 a 227
-
-```python
-        self.avisar(f"📅 {pedido.pessoa} pediu reunião", f"\"{pedido.texto[:150]}\"\n\nHorários livres para vocês dois:\n{opcoes}",
-                    self.cores.get(pedido.empresa, "#7ad67a"), tags=["calendar"], prioridade=4)
-```
-
-Notifica no Discord e no celular: quem pediu, os primeiros 150 caracteres da mensagem e os horários livres.
-
-### Linhas 228 a 230
-
-```python
-        self.emitir("proposta", proposta={"pessoa": pedido.pessoa, "email": pedido.email,
-                                          "assunto": f"Reunião com {pedido.pessoa}", "horarios": pedido.horarios,
-                                          "chat_id": pedido.chat_id, "origem": "teams", "texto": pedido.texto})
-```
-
-Manda a proposta para a tela, que mostra os horários como botões para confirmar.
-
-### Linhas 232 a 233
-
-```python
-    def _alarme_tocou(self, titulo, mensagem):
-        self.emitir("alarme", titulo=titulo, texto=mensagem)
-```
-
-Função chamada pelo ouvinte quando o alarme toca. Só repassa o evento para a tela.
-
-### Linha 235
+### Linha 193
 
 ```python
     # ---------- comandos vindos da tela ----------
@@ -1149,7 +971,7 @@ Função chamada pelo ouvinte quando o alarme toca. Só repassa o evento para a 
 
 Comentário da parte dos comandos da tela.
 
-### Linha 236
+### Linha 194
 
 ```python
     def _comando(self, tipo, dados):
@@ -1157,86 +979,16 @@ Comentário da parte dos comandos da tela.
 
 Executa um comando que veio da tela.
 
-### Linhas 237 a 240
+### Linhas 195 a 196
 
 ```python
-        if tipo == "reuniao":
-            if not self.agendador:
-                self.emitir("erro", texto="o agendador precisa de uma empresa com Outlook + Teams ativa")
-                return
-```
-
-Comando "reuniao" (texto digitado). Se não houver agendador, explica o que falta.
-
-### Linhas 241 a 245
-
-```python
-            try:
-                proposta = self.agendador.de_comando(dados["texto"])
-            except (net.ApiError, ValueError) as exc:
-                self.emitir("erro", texto=str(exc))
-                return
-```
-
-Interpreta o texto e busca horários livres. Se falhar, mostra o erro.
-
-### Linhas 246 a 247
-
-```python
-            proposta["origem"] = "comando"
-            self.emitir("proposta", proposta=proposta)
-```
-
-Marca que a proposta veio de um comando e manda para a tela.
-
-### Linhas 248 a 249
-
-```python
-        elif tipo == "confirmar":
-            p, h = dados["proposta"], dados["horario"]
-```
-
-Comando "confirmar": o usuário clicou num horário. Pega a proposta e o horário.
-
-### Linhas 250 a 254
-
-```python
-            try:
-                link = self.agendador.confirmar(p["email"], p["pessoa"], h, p["assunto"])
-            except net.ApiError as exc:
-                self.emitir("erro", texto=str(exc))
-                return
-```
-
-Cria a reunião no Outlook (com link do Teams). Se falhar, mostra o erro.
-
-### Linha 255
-
-```python
-            self.emitir("agendado", pessoa=p["pessoa"], horario=h, assunto=p["assunto"])
-```
-
-Avisa a tela para mostrar a animação de reunião agendada.
-
-### Linhas 256 a 257
-
-```python
-            self.avisar("✅ Reunião agendada", f"{p['assunto']}\n{rotulo(h)} com {p['pessoa']}",
-                        "#7ad67a", tags=["white_check_mark"], url=link)
-```
-
-Notifica no Discord e no celular, com o link da reunião.
-
-### Linhas 258 a 259
-
-```python
-        elif tipo == "limpar":
+        if tipo == "limpar":
             self.limpar(dados.get("chaves"))
 ```
 
-Comando "limpar": tira itens do resumo.
+Comando "limpar": tira itens do resumo (todos, ou só os que vieram em `chaves`).
 
-### Linhas 260 a 262
+### Linhas 197 a 199
 
 ```python
         elif tipo == "atualizar":
@@ -1246,7 +998,7 @@ Comando "limpar": tira itens do resumo.
 
 Comando "atualizar": clima e busca completa.
 
-### Linhas 263 a 264
+### Linhas 200 a 201
 
 ```python
         elif tipo == "demo":
@@ -1255,7 +1007,7 @@ Comando "atualizar": clima e busca completa.
 
 Comando "demo": atalhos da apresentação.
 
-### Linha 266
+### Linha 203
 
 ```python
     def _demo(self, acao):
@@ -1263,7 +1015,7 @@ Comando "demo": atalhos da apresentação.
 
 Atalhos da demonstração.
 
-### Linha 267
+### Linha 204
 
 ```python
         """Atalhos da apresentação: disparam os mesmos caminhos do uso real."""
@@ -1271,33 +1023,28 @@ Atalhos da demonstração.
 
 Docstring: os atalhos usam os mesmos caminhos do uso real (não são telas falsas).
 
-### Linhas 268 a 275
+### Linhas 205 a 208
 
 ```python
         if acao == "bom_dia":
             self.bom_dia()
         elif acao == "fim_do_dia":
             self.fim_do_dia()
-        elif acao == "pedido" and self.agendador:
-            self.tratar_pedido(pedido_demo(datetime.now()))
-        elif acao == "alarme":
-            self._alarme_tocou("Alarme", "Hora de acordar! (simulado)")
 ```
 
-Cada ação chama a função correspondente: bom dia, fim do dia, um pedido de reunião de exemplo (só se houver agendador) e um alarme simulado.
+Cada ação chama a função correspondente: F1 dispara o bom dia e F2 o fim do dia, pelos mesmos métodos que os horários usam.
 
-### Linhas 277 a 280
+### Linhas 210 a 212
 
 ```python
     def encerrar(self):
-        """Para o motor e o ouvinte do alarme (usado ao salvar novas configurações)."""
+        """Para o motor (usado ao salvar novas configurações)."""
         self.parar.set()
-        self.alarme.parar.set()
 ```
 
-Para o motor e o ouvinte do alarme, ligando os dois sinais de parada. Usado quando o usuário salva novas configurações e o motor é recriado.
+Para o motor ligando o sinal de parada. Usado quando o usuário salva novas configurações e o motor é recriado.
 
-### Linha 282
+### Linha 214
 
 ```python
     # ---------- laço principal ----------
@@ -1305,7 +1052,7 @@ Para o motor e o ouvinte do alarme, ligando os dois sinais de parada. Usado quan
 
 Comentário do laço principal.
 
-### Linha 283
+### Linha 215
 
 ```python
     def run(self):
@@ -1313,16 +1060,7 @@ Comentário do laço principal.
 
 `run` é o método que a thread executa quando chamamos `start()`.
 
-### Linhas 284 a 285
-
-```python
-        if self.cfg["notificacoes"]["ouvir_alarme"] and self.alarme.configurado():
-            self.alarme.start()
-```
-
-Se o alarme do celular está ligado e configurado, começa a escutar.
-
-### Linha 286
+### Linha 216
 
 ```python
         anterior = digest.carregar_hoje()          # mostra na hora o último resumo de hoje
@@ -1330,7 +1068,7 @@ Se o alarme do celular está ligado e configurado, começa a escutar.
 
 Lê o resumo salvo hoje.
 
-### Linhas 287 a 290
+### Linhas 217 a 220
 
 ```python
         if anterior:
@@ -1341,7 +1079,7 @@ Lê o resumo salvo hoje.
 
 Se existir, tira os itens apagados e manda para a tela na hora (a tela não fica vazia enquanto a busca acontece).
 
-### Linha 291
+### Linha 221
 
 ```python
         self.atualizar_clima()
@@ -1349,7 +1087,7 @@ Se existir, tira os itens apagados e manda para a tela na hora (a tela não fica
 
 Busca o clima.
 
-### Linha 292
+### Linha 222
 
 ```python
         self.atualizar_resumo(avisar_urgentes=False)   # a única busca completa (ao abrir)
@@ -1357,7 +1095,7 @@ Busca o clima.
 
 A única busca completa automática, feita ao abrir.
 
-### Linha 293
+### Linha 223
 
 ```python
         while not self.parar.is_set():
@@ -1365,7 +1103,7 @@ A única busca completa automática, feita ao abrir.
 
 Laço que roda até o sinal de parada ser ligado.
 
-### Linha 294
+### Linha 224
 
 ```python
             self.agenda.tick(datetime.now().astimezone())
@@ -1373,7 +1111,7 @@ Laço que roda até o sinal de parada ser ligado.
 
 Roda as tarefas da agenda que estiverem na hora.
 
-### Linhas 295 a 298
+### Linhas 225 a 228
 
 ```python
             try:
@@ -1384,7 +1122,7 @@ Roda as tarefas da agenda que estiverem na hora.
 
 Espera um comando da tela por até meio segundo. Se não chegar nenhum (`queue.Empty`), volta ao começo do laço. Esse tempo curto faz o laço conferir a agenda duas vezes por segundo.
 
-### Linhas 299 a 303
+### Linhas 229 a 233
 
 ```python
             try:

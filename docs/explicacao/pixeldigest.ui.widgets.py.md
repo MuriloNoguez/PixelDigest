@@ -118,19 +118,7 @@ Se falhar, usa o `tkinter` (vem com o Python): cria uma janela escondida, lê a 
 
 Se nada funcionar, devolve vazio.
 
-### Linhas 44 a 48
-
-```python
-def copiar(texto):
-    try:
-        pygame.scrap.put_text(texto)
-    except Exception:
-        pass
-```
-
-Copia um texto para a área de transferência; se não der, ignora.
-
-### Linha 51
+### Linha 44
 
 ```python
 class Form:
@@ -138,7 +126,7 @@ class Form:
 
 Classe do formulário.
 
-### Linhas 52 a 53
+### Linhas 45 a 46
 
 ```python
     def __init__(self, tela):
@@ -147,7 +135,7 @@ Classe do formulário.
 
 Guarda a superfície onde desenhar.
 
-### Linha 54
+### Linha 47
 
 ```python
         self.foco = None            # id do campo que está recebendo o teclado
@@ -155,7 +143,7 @@ Guarda a superfície onde desenhar.
 
 Campo que está recebendo o teclado.
 
-### Linha 55
+### Linha 48
 
 ```python
         self.clique = None          # posição do clique deste quadro
@@ -163,7 +151,7 @@ Campo que está recebendo o teclado.
 
 Posição do clique deste quadro.
 
-### Linhas 56 a 59
+### Linhas 49 a 52
 
 ```python
         self.digitado = ""
@@ -174,7 +162,7 @@ Posição do clique deste quadro.
 
 Entradas de teclado acumuladas no quadro: texto digitado, quantas vezes apertou Backspace, texto colado e se apertou Tab.
 
-### Linha 60
+### Linha 53
 
 ```python
         self.campos = []            # ordem dos campos (para o Tab pular para o próximo)
@@ -182,7 +170,7 @@ Entradas de teclado acumuladas no quadro: texto digitado, quantas vezes apertou 
 
 Ordem dos campos desenhados (para o Tab ir ao próximo).
 
-### Linha 61
+### Linha 54
 
 ```python
         self.mostrar = set()        # campos secretos que o usuário pediu para ver
@@ -190,7 +178,7 @@ Ordem dos campos desenhados (para o Tab ir ao próximo).
 
 Campos secretos que o usuário pediu para ver.
 
-### Linha 62
+### Linha 55
 
 ```python
         self.rolagem = 0
@@ -198,7 +186,7 @@ Campos secretos que o usuário pediu para ver.
 
 Rolagem atual.
 
-### Linha 63
+### Linha 56
 
 ```python
         self.area = pygame.Rect(0, 0, *tela.get_size())
@@ -206,7 +194,7 @@ Rolagem atual.
 
 Área atual de desenho. O `*` desempacota a tupla do tamanho.
 
-### Linhas 64 a 66
+### Linhas 57 a 59
 
 ```python
         self.altura = 0             # altura total do conteúdo (para limitar a rolagem)
@@ -216,7 +204,7 @@ Rolagem atual.
 
 Altura total do conteúdo, deslocamento da parte atual e altura visível (para limitar a rolagem).
 
-### Linha 67
+### Linha 60
 
 ```python
         self._clicou_campo = False
@@ -224,7 +212,7 @@ Altura total do conteúdo, deslocamento da parte atual e altura visível (para l
 
 Indica se o clique deste quadro caiu num campo.
 
-### Linha 69
+### Linha 62
 
 ```python
     # ---------- eventos ----------
@@ -232,7 +220,7 @@ Indica se o clique deste quadro caiu num campo.
 
 Comentário: eventos.
 
-### Linha 70
+### Linha 63
 
 ```python
     def evento(self, ev):
@@ -240,7 +228,7 @@ Comentário: eventos.
 
 Recebe um evento do pygame.
 
-### Linhas 71 a 72
+### Linhas 64 a 65
 
 ```python
         if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
@@ -249,7 +237,7 @@ Recebe um evento do pygame.
 
 Clique com o botão esquerdo (1): guarda a posição.
 
-### Linhas 73 a 74
+### Linhas 66 a 67
 
 ```python
         elif ev.type == pygame.MOUSEWHEEL:
@@ -258,7 +246,7 @@ Clique com o botão esquerdo (1): guarda a posição.
 
 Rodinha do mouse: muda a rolagem em 40 pixels por passo, limitada entre 0 e o máximo (altura do conteúdo menos a visível).
 
-### Linhas 75 a 76
+### Linhas 68 a 69
 
 ```python
         elif ev.type == pygame.TEXTINPUT and self.foco:
@@ -267,7 +255,7 @@ Rodinha do mouse: muda a rolagem em 40 pixels por passo, limitada entre 0 e o m�
 
 Texto digitado com algum campo em foco: acumula. O evento `TEXTINPUT` já entrega letras com acento.
 
-### Linhas 77 a 85
+### Linhas 70 a 78
 
 ```python
         elif ev.type == pygame.KEYDOWN and self.foco:
@@ -283,7 +271,7 @@ Texto digitado com algum campo em foco: acumula. O evento `TEXTINPUT` já entreg
 
 Teclas especiais com foco: Backspace conta uma letra a apagar; Ctrl+V cola (`ev.mod & KMOD_CTRL` confere se o Ctrl está apertado); Tab marca para ir ao próximo campo; Enter ou Esc tiram o foco.
 
-### Linha 87
+### Linha 80
 
 ```python
     def comecar(self, area, rolar=False):
@@ -291,7 +279,7 @@ Teclas especiais com foco: Backspace conta uma letra a apagar; Ctrl+V cola (`ev.
 
 Começa uma parte da tela.
 
-### Linhas 88 a 91
+### Linhas 81 a 84
 
 ```python
         """Começa uma parte da tela; tudo fora de 'area' fica cortado.
@@ -302,7 +290,7 @@ Começa uma parte da tela.
 
 Docstring: o que estiver fora da área fica cortado; com `rolar=True`, a parte acompanha a rolagem.
 
-### Linhas 92 a 94
+### Linhas 85 a 87
 
 ```python
         self.area = area
@@ -312,7 +300,7 @@ Docstring: o que estiver fora da área fica cortado; com `rolar=True`, a parte a
 
 Guarda a área, o deslocamento e limita o desenho à área com `set_clip`.
 
-### Linha 96
+### Linha 89
 
 ```python
     def terminar(self, altura_conteudo=None):
@@ -320,7 +308,7 @@ Guarda a área, o deslocamento e limita o desenho à área com `set_clip`.
 
 Termina uma parte.
 
-### Linha 97
+### Linha 90
 
 ```python
         """Fim de uma parte da tela (abas, conteúdo com rolagem, rodapé)."""
@@ -328,7 +316,7 @@ Termina uma parte.
 
 Docstring.
 
-### Linha 98
+### Linha 91
 
 ```python
         self.tela.set_clip(None)
@@ -336,7 +324,7 @@ Docstring.
 
 Libera o corte.
 
-### Linhas 99 a 102
+### Linhas 92 a 95
 
 ```python
         if altura_conteudo is not None:
@@ -347,7 +335,7 @@ Libera o corte.
 
 Se foi informada a altura do conteúdo, guarda e corrige a rolagem para não passar do limite.
 
-### Linha 104
+### Linha 97
 
 ```python
     def fim_do_quadro(self):
@@ -355,7 +343,7 @@ Se foi informada a altura do conteúdo, guarda e corrige a rolagem para não pas
 
 Fim do quadro inteiro.
 
-### Linha 105
+### Linha 98
 
 ```python
         """Fim do quadro inteiro: aplica Tab, tira o foco se clicou fora e limpa o teclado/mouse."""
@@ -363,7 +351,7 @@ Fim do quadro inteiro.
 
 Docstring.
 
-### Linhas 106 a 108
+### Linhas 99 a 101
 
 ```python
         if self.tab and self.foco in self.campos:
@@ -373,7 +361,7 @@ Docstring.
 
 Se apertou Tab, passa o foco para o próximo campo (o `%` volta ao primeiro depois do último).
 
-### Linhas 109 a 110
+### Linhas 102 a 103
 
 ```python
         elif self.clique and self.foco and not getattr(self, "_clicou_campo", False):
@@ -382,7 +370,7 @@ Se apertou Tab, passa o foco para o próximo campo (o `%` volta ao primeiro depo
 
 Se clicou fora de qualquer campo, tira o foco.
 
-### Linhas 111 a 114
+### Linhas 104 a 107
 
 ```python
         self.clique, self.digitado, self.apagar, self.colar, self.tab = None, "", 0, None, False
@@ -393,7 +381,7 @@ Se clicou fora de qualquer campo, tira o foco.
 
 Limpa tudo o que vale só para um quadro.
 
-### Linha 116
+### Linha 109
 
 ```python
     # ---------- utilidades ----------
@@ -401,7 +389,7 @@ Limpa tudo o que vale só para um quadro.
 
 Comentário: utilidades.
 
-### Linhas 117 a 119
+### Linhas 110 a 112
 
 ```python
     def r(self, x, y, w, h):
@@ -411,7 +399,7 @@ Comentário: utilidades.
 
 Cria um retângulo já descontando a rolagem.
 
-### Linha 121
+### Linha 114
 
 ```python
     def clicou(self, rect):
@@ -419,7 +407,7 @@ Cria um retângulo já descontando a rolagem.
 
 Diz se um retângulo foi clicado.
 
-### Linhas 122 a 124
+### Linhas 115 a 117
 
 ```python
         if self.clique and rect.collidepoint(self.clique) and self.area.collidepoint(self.clique):
@@ -429,7 +417,7 @@ Diz se um retângulo foi clicado.
 
 Precisa ter clique, o clique estar dentro do retângulo e dentro da área visível. Depois apaga o clique, para que ele valha para um componente só.
 
-### Linha 125
+### Linha 118
 
 ```python
         return False
@@ -437,7 +425,7 @@ Precisa ter clique, o clique estar dentro do retângulo e dentro da área visív
 
 Não foi clicado.
 
-### Linhas 127 a 129
+### Linhas 120 a 122
 
 ```python
     def sobre(self, rect):
@@ -447,7 +435,7 @@ Não foi clicado.
 
 Diz se o mouse está sobre o retângulo (para o efeito de destaque).
 
-### Linhas 131 a 132
+### Linhas 124 a 125
 
 ```python
     def texto(self, x, y, texto, cor=BRANCO, escala=2, familia="texto"):
@@ -456,7 +444,7 @@ Diz se o mouse está sobre o retângulo (para o efeito de destaque).
 
 Escreve um texto descontando a rolagem.
 
-### Linhas 134 a 137
+### Linhas 127 a 130
 
 ```python
     def texto_no_meio(self, rect, texto, cor=BRANCO, escala=2):
@@ -467,7 +455,7 @@ Escreve um texto descontando a rolagem.
 
 Escreve um texto centralizado num retângulo.
 
-### Linhas 139 a 144
+### Linhas 132 a 137
 
 ```python
     def paragrafo(self, x, y, texto, largura, cor=CINZA, escala=2):
@@ -480,7 +468,7 @@ Escreve um texto centralizado num retângulo.
 
 Escreve um parágrafo quebrado em linhas e devolve o y logo abaixo, para o próximo componente começar ali.
 
-### Linhas 146 a 150
+### Linhas 139 a 143
 
 ```python
     def secao(self, x, y, titulo, largura):
@@ -492,7 +480,7 @@ Escreve um parágrafo quebrado em linhas e devolve o y logo abaixo, para o próx
 
 Título de seção em maiúsculas, com a fonte de fliperama, e uma linha embaixo.
 
-### Linha 152
+### Linha 145
 
 ```python
     # ---------- componentes ----------
@@ -500,7 +488,7 @@ Título de seção em maiúsculas, com a fonte de fliperama, e uma linha embaixo
 
 Comentário: componentes.
 
-### Linha 153
+### Linha 146
 
 ```python
     def botao(self, id_, x, y, w, rotulo, cor=AZUL, h=34, ativo=True):
@@ -508,7 +496,7 @@ Comentário: componentes.
 
 Botão.
 
-### Linha 154
+### Linha 147
 
 ```python
         w = max(w, font.largura(rotulo) + 28)      # nunca corta o texto
@@ -516,7 +504,7 @@ Botão.
 
 A largura nunca é menor que o texto mais uma margem.
 
-### Linha 155
+### Linha 148
 
 ```python
         rect = self.r(x, y, w, h)
@@ -524,7 +512,7 @@ A largura nunca é menor que o texto mais uma margem.
 
 Retângulo.
 
-### Linha 156
+### Linha 149
 
 ```python
         cheio = self.sobre(rect) and ativo
@@ -532,7 +520,7 @@ Retângulo.
 
 Fica "aceso" com o mouse em cima.
 
-### Linha 157
+### Linha 150
 
 ```python
         pygame.draw.rect(self.tela, cor if cheio else tuple(c // 3 for c in cor), rect)
@@ -540,7 +528,7 @@ Fica "aceso" com o mouse em cima.
 
 Fundo: a cor cheia quando aceso, ou a cor escurecida (cada componente dividido por 3).
 
-### Linha 158
+### Linha 151
 
 ```python
         pygame.draw.rect(self.tela, cor if ativo else CINZA, rect, 2)
@@ -548,7 +536,7 @@ Fundo: a cor cheia quando aceso, ou a cor escurecida (cada componente dividido p
 
 Borda.
 
-### Linha 159
+### Linha 152
 
 ```python
         self.texto_no_meio(rect, rotulo, (10, 12, 20) if cheio else BRANCO)
@@ -556,7 +544,7 @@ Borda.
 
 Texto escuro quando aceso, branco quando não.
 
-### Linha 160
+### Linha 153
 
 ```python
         return ativo and self.clicou(rect)
@@ -564,7 +552,7 @@ Texto escuro quando aceso, branco quando não.
 
 Devolve `True` se estiver ativo e foi clicado.
 
-### Linha 162
+### Linha 155
 
 ```python
     def campo(self, id_, x, y, w, valor, secreto=False, dica=""):
@@ -572,7 +560,7 @@ Devolve `True` se estiver ativo e foi clicado.
 
 Caixa de texto.
 
-### Linha 163
+### Linha 156
 
 ```python
         """Caixa de texto. Ctrl+V cola, Tab vai para o próximo, Enter confirma."""
@@ -580,7 +568,7 @@ Caixa de texto.
 
 Docstring.
 
-### Linha 164
+### Linha 157
 
 ```python
         valor = valor or ""
@@ -588,7 +576,7 @@ Docstring.
 
 Valor nunca `None`.
 
-### Linha 165
+### Linha 158
 
 ```python
         self.campos.append(id_)
@@ -596,7 +584,7 @@ Valor nunca `None`.
 
 Registra o campo na ordem do Tab.
 
-### Linhas 166 a 167
+### Linhas 159 a 160
 
 ```python
         larg_campo = w - (70 if secreto else 0)
@@ -605,7 +593,7 @@ Registra o campo na ordem do Tab.
 
 Campo secreto deixa espaço para o botão "ver".
 
-### Linhas 168 a 170
+### Linhas 161 a 163
 
 ```python
         if self.clicou(rect):
@@ -615,7 +603,7 @@ Campo secreto deixa espaço para o botão "ver".
 
 Clicou no campo: ganha o foco.
 
-### Linha 171
+### Linha 164
 
 ```python
         focado = self.foco == id_
@@ -623,7 +611,7 @@ Clicou no campo: ganha o foco.
 
 Está em foco?
 
-### Linhas 172 a 175
+### Linhas 165 a 168
 
 ```python
         if focado:
@@ -634,7 +622,7 @@ Está em foco?
 
 Em foco: aplica os Backspaces (apaga as últimas letras) e acrescenta o que foi digitado e colado.
 
-### Linhas 176 a 177
+### Linhas 169 a 170
 
 ```python
         pygame.draw.rect(self.tela, FUNDO_CAMPO, rect)
@@ -643,7 +631,7 @@ Em foco: aplica os Backspaces (apaga as últimas letras) e acrescenta o que foi 
 
 Fundo e borda (azul quando em foco).
 
-### Linhas 178 a 179
+### Linhas 171 a 172
 
 ```python
         if not valor and not focado:
@@ -652,7 +640,7 @@ Fundo e borda (azul quando em foco).
 
 Vazio e sem foco: mostra a dica em cinza.
 
-### Linhas 180 a 181
+### Linhas 173 a 174
 
 ```python
         elif secreto and id_ not in self.mostrar:
@@ -661,7 +649,7 @@ Vazio e sem foco: mostra a dica em cinza.
 
 Secreto e não revelado: mostra pontos e só os 4 últimos caracteres.
 
-### Linhas 182 a 183
+### Linhas 175 a 176
 
 ```python
         else:
@@ -670,7 +658,7 @@ Secreto e não revelado: mostra pontos e só os 4 últimos caracteres.
 
 Senão, o valor.
 
-### Linha 184
+### Linha 177
 
 ```python
         cabe = larg_campo - 24
@@ -678,7 +666,7 @@ Senão, o valor.
 
 Largura disponível para o texto.
 
-### Linhas 185 a 186
+### Linhas 178 a 179
 
 ```python
         # digitando: mostra o fim do texto; parado: mostra o começo
@@ -687,7 +675,7 @@ Largura disponível para o texto.
 
 Digitando: mostra o fim do texto; parado: o começo.
 
-### Linhas 187 a 189
+### Linhas 180 a 182
 
 ```python
         t = font.render(mostrado, 2, cor)
@@ -697,7 +685,7 @@ Digitando: mostra o fim do texto; parado: o começo.
 
 Desenha o texto centralizado na altura.
 
-### Linhas 190 a 191
+### Linhas 183 a 184
 
 ```python
         if focado and pygame.time.get_ticks() // 450 % 2:      # cursor piscando
@@ -706,7 +694,7 @@ Desenha o texto centralizado na altura.
 
 Cursor piscando: a cada 450 ms alterna entre aparecer e sumir (`get_ticks` são os milissegundos desde o início).
 
-### Linhas 192 a 195
+### Linhas 185 a 188
 
 ```python
         if secreto:
@@ -717,7 +705,7 @@ Cursor piscando: a cada 450 ms alterna entre aparecer e sumir (`get_ticks` são 
 
 Campo secreto: botão "ver"/"ocultar". `^=` (ou exclusivo) põe o campo no conjunto se não estiver, ou tira se estiver.
 
-### Linha 196
+### Linha 189
 
 ```python
         return valor
@@ -725,7 +713,7 @@ Campo secreto: botão "ver"/"ocultar". `^=` (ou exclusivo) põe o campo no conju
 
 Devolve o valor atualizado.
 
-### Linha 198
+### Linha 191
 
 ```python
     def alternar(self, id_, x, y, valor, rotulo):
@@ -733,7 +721,7 @@ Devolve o valor atualizado.
 
 Interruptor liga/desliga.
 
-### Linha 199
+### Linha 192
 
 ```python
         """Interruptor liga/desliga com texto ao lado. Clicar no texto também alterna."""
@@ -741,7 +729,7 @@ Interruptor liga/desliga.
 
 Docstring.
 
-### Linhas 200 a 203
+### Linhas 193 a 196
 
 ```python
         rect = self.r(x, y, 52, 28)
@@ -752,7 +740,7 @@ Docstring.
 
 Clicar no interruptor ou no texto inverte o valor.
 
-### Linha 204
+### Linha 197
 
 ```python
         pygame.draw.rect(self.tela, VERDE if valor else (60, 64, 84), rect)
@@ -760,7 +748,7 @@ Clicar no interruptor ou no texto inverte o valor.
 
 Fundo verde quando ligado.
 
-### Linhas 205 a 206
+### Linhas 198 a 199
 
 ```python
         bolinha = self.r(x + (28 if valor else 4), y + 4, 20, 20)
@@ -769,7 +757,7 @@ Fundo verde quando ligado.
 
 Bolinha branca à direita (ligado) ou à esquerda (desligado).
 
-### Linha 207
+### Linha 200
 
 ```python
         self.texto(x + 64, y + 14 - font.altura() // 2, rotulo, BRANCO if valor else CINZA)
@@ -777,7 +765,7 @@ Bolinha branca à direita (ligado) ou à esquerda (desligado).
 
 Texto ao lado.
 
-### Linha 208
+### Linha 201
 
 ```python
         return valor
@@ -785,57 +773,7 @@ Texto ao lado.
 
 Devolve.
 
-### Linha 210
-
-```python
-    def numero(self, id_, x, y, valor, minimo, maximo, passo=1, formato="{}"):
-```
-
-Seletor de número com "-" e "+".
-
-### Linhas 211 a 212
-
-```python
-        if self.botao(id_ + ":-", x, y, 34, "-"):
-            valor = max(minimo, valor - passo)
-```
-
-"-" diminui sem passar do mínimo.
-
-### Linha 213
-
-```python
-        self.texto(x + 46, y + 17 - font.altura() // 2, formato.format(valor))
-```
-
-Mostra o número formatado.
-
-### Linha 214
-
-```python
-        larg = font.largura(formato.format(maximo)) + 24
-```
-
-Espaço reservado para o maior número, para o "+" não pular de lugar.
-
-### Linhas 215 a 216
-
-```python
-        if self.botao(id_ + ":+", x + 46 + larg, y, 34, "+"):
-            valor = min(maximo, valor + passo)
-```
-
-"+" aumenta sem passar do máximo.
-
-### Linha 217
-
-```python
-        return valor
-```
-
-Devolve.
-
-### Linha 219
+### Linha 203
 
 ```python
     def hora(self, id_, x, y, valor, passo=15):
@@ -843,7 +781,7 @@ Devolve.
 
 Seletor de horário.
 
-### Linha 220
+### Linha 204
 
 ```python
         """Seletor de horário HH:MM com - e + (de 15 em 15 minutos)."""
@@ -851,7 +789,7 @@ Seletor de horário.
 
 Docstring.
 
-### Linhas 221 a 222
+### Linhas 205 a 206
 
 ```python
         h, m = map(int, valor.split(":"))
@@ -860,7 +798,7 @@ Docstring.
 
 Converte "07:30" em minutos desde a meia-noite.
 
-### Linhas 223 a 226
+### Linhas 207 a 210
 
 ```python
         if self.botao(id_ + ":-", x, y, 34, "-"):
@@ -871,7 +809,7 @@ Converte "07:30" em minutos desde a meia-noite.
 
 "-" e "+" mudam 15 minutos. O `% (24 * 60)` faz o horário dar a volta (23:45 mais 15 vira 00:00).
 
-### Linha 227
+### Linha 211
 
 ```python
         texto = f"{total // 60:02d}:{total % 60:02d}"
@@ -879,7 +817,7 @@ Converte "07:30" em minutos desde a meia-noite.
 
 Volta para "HH:MM" com dois dígitos (`:02d`).
 
-### Linhas 228 a 229
+### Linhas 212 a 213
 
 ```python
         self.texto_no_meio(self.r(x + 34, y, 84, 34), texto)
@@ -888,7 +826,7 @@ Volta para "HH:MM" com dois dígitos (`:02d`).
 
 Mostra e devolve.
 
-### Linha 231
+### Linha 215
 
 ```python
     def opcoes(self, id_, x, y, valor, escolhas, largura=150, por_linha=4):
@@ -896,7 +834,7 @@ Mostra e devolve.
 
 Grupo de botões em que só um fica escolhido.
 
-### Linha 232
+### Linha 216
 
 ```python
         """Botões lado a lado; o escolhido fica aceso. escolhas: [(valor, rótulo)]."""
@@ -904,7 +842,7 @@ Grupo de botões em que só um fica escolhido.
 
 Docstring.
 
-### Linhas 233 a 237
+### Linhas 217 a 221
 
 ```python
         for i, (v, rotulo) in enumerate(escolhas):
@@ -916,7 +854,7 @@ Docstring.
 
 Desenha os botões em linhas de `por_linha`; o escolhido fica verde. Clicar troca o valor.
 
-### Linha 238
+### Linha 222
 
 ```python
         return valor
@@ -924,7 +862,7 @@ Desenha os botões em linhas de `por_linha`; o escolhido fica verde. Clicar troc
 
 Devolve.
 
-### Linha 240
+### Linha 224
 
 ```python
     def cores(self, id_, x, y, valor):
@@ -932,7 +870,7 @@ Devolve.
 
 Seletor de cor.
 
-### Linhas 241 a 249
+### Linhas 225 a 233
 
 ```python
         for i, hexa in enumerate(PALETA):
@@ -948,7 +886,7 @@ Seletor de cor.
 
 Um quadrado para cada cor da paleta; o escolhido ganha borda branca (`inflate` aumenta o retângulo). Clicar escolhe.
 
-### Linhas 251 a 253
+### Linhas 235 a 237
 
 ```python
     @staticmethod
@@ -958,7 +896,7 @@ Um quadrado para cada cor da paleta; o escolhido ganha borda branca (`inflate` a
 
 Largura de um "chip" para um texto (usado para posicionar vários lado a lado).
 
-### Linha 255
+### Linha 239
 
 ```python
     def chip(self, id_, x, y, rotulo, marcado):
@@ -966,7 +904,7 @@ Largura de um "chip" para um texto (usado para posicionar vários lado a lado).
 
 Caixinha de marcar com texto.
 
-### Linha 256
+### Linha 240
 
 ```python
         """Caixinha de marcar com texto (serviços, canais do Slack...)."""
@@ -974,7 +912,7 @@ Caixinha de marcar com texto.
 
 Docstring.
 
-### Linhas 257 a 260
+### Linhas 241 a 244
 
 ```python
         w = self.largura_chip(rotulo)
@@ -985,7 +923,7 @@ Docstring.
 
 Retângulo; clicar inverte.
 
-### Linhas 261 a 264
+### Linhas 245 a 248
 
 ```python
         pygame.draw.rect(self.tela, (36, 78, 50) if marcado else FUNDO_CAMPO, rect)
@@ -996,7 +934,7 @@ Retângulo; clicar inverte.
 
 Fundo e borda verdes quando marcado; desenha a caixinha.
 
-### Linhas 265 a 266
+### Linhas 249 a 250
 
 ```python
         if marcado:   # "v" de marcado desenhado em pixels
@@ -1005,7 +943,7 @@ Fundo e borda verdes quando marcado; desenha a caixinha.
 
 Quando marcado, desenha o sinal de visto com três pontos ligados por linhas.
 
-### Linhas 267 a 268
+### Linhas 251 a 252
 
 ```python
         t = font.render(rotulo, 2, BRANCO if marcado else CINZA)
@@ -1014,7 +952,7 @@ Quando marcado, desenha o sinal de visto com três pontos ligados por linhas.
 
 Texto ao lado.
 
-### Linha 269
+### Linha 253
 
 ```python
         return marcado, w
@@ -1022,7 +960,7 @@ Texto ao lado.
 
 Devolve o estado e a largura.
 
-### Linhas 271 a 276
+### Linhas 255 a 260
 
 ```python
     def status(self, x, y, mensagem):
@@ -1035,7 +973,7 @@ Devolve o estado e a largura.
 
 Mostra a mensagem de resultado de um botão (texto e cor) como parágrafo e devolve o y abaixo.
 
-### Linha 278
+### Linha 262
 
 ```python
     def qrcode(self, x, y, texto, tamanho=4):
@@ -1043,7 +981,7 @@ Mostra a mensagem de resultado de um botão (texto e cor) como parágrafo e devo
 
 Desenha um QR code.
 
-### Linha 279
+### Linha 263
 
 ```python
         """Desenha um QR code (o celular lê com a câmera)."""
@@ -1051,7 +989,7 @@ Desenha um QR code.
 
 Docstring.
 
-### Linhas 280 a 283
+### Linhas 264 a 267
 
 ```python
         try:
@@ -1062,7 +1000,7 @@ Docstring.
 
 Importa a biblioteca `qrcode`; se não estiver instalada, não desenha nada.
 
-### Linhas 284 a 287
+### Linhas 268 a 271
 
 ```python
         qr = qrcode.QRCode(border=2, box_size=1)
@@ -1073,7 +1011,7 @@ Importa a biblioteca `qrcode`; se não estiver instalada, não desenha nada.
 
 Gera o QR code do texto e pega a matriz de quadradinhos (verdadeiro é preto).
 
-### Linha 288
+### Linha 272
 
 ```python
         lado = len(matriz) * tamanho
@@ -1081,7 +1019,7 @@ Gera o QR code do texto e pega a matriz de quadradinhos (verdadeiro é preto).
 
 Lado total em pixels.
 
-### Linha 289
+### Linha 273
 
 ```python
         pygame.draw.rect(self.tela, (255, 255, 255), self.r(x, y, lado, lado))
@@ -1089,7 +1027,7 @@ Lado total em pixels.
 
 Fundo branco.
 
-### Linhas 290 a 293
+### Linhas 274 a 277
 
 ```python
         for j, linha in enumerate(matriz):
@@ -1100,7 +1038,7 @@ Fundo branco.
 
 Pinta de preto cada quadradinho verdadeiro, no tamanho pedido.
 
-### Linha 294
+### Linha 278
 
 ```python
         return lado

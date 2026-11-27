@@ -12,7 +12,7 @@
     python -m pixeldigest                 abre a tela com as suas contas (config.yaml + .env)
     python -m pixeldigest --demo          tela com dados de exemplo (para GitHub e apresentação)
     python -m pixeldigest --headless      sem tela: só gatilhos + notificações (ex.: num servidor)
-    python -m pixeldigest login           faz o login OAuth do Google e da Microsoft (uma vez)
+    python -m pixeldigest login           faz o login OAuth do Google (uma vez)
     python -m pixeldigest testar          manda uma notificação de teste para Discord e celular
     python -m pixeldigest resumo          gera o resumo agora, salva o JSON e envia
 """
@@ -226,7 +226,7 @@ Se estiver no Windows (`win32`), também mostra uma caixa de mensagem nativa. `c
 def cmd_login(cfg):
 ```
 
-Define o comando `login`, que faz o login OAuth (Google e Microsoft) pelo terminal.
+Define o comando `login`, que faz o login OAuth do Google pelo terminal.
 
 ### Linha 58
 
@@ -279,7 +279,7 @@ Se a lista estiver vazia, avisa que não há nada a fazer.
         print("ok!")
 ```
 
-Para cada conector que precisa de login: mostra o nome, chama `login()` (que abre o navegador ou mostra o código da Microsoft) e escreve "ok!" quando termina.
+Para cada conector que precisa de login: mostra o nome, chama `login()` (que abre o navegador para você autorizar) e escreve "ok!" quando termina.
 
 ### Linha 71
 
@@ -466,19 +466,18 @@ Docstring dizendo para que a função serve.
 
 Diz ao SDL (a biblioteca por trás do pygame) para usar um vídeo "falso" (`dummy`). Assim o pygame desenha na memória sem abrir janela nenhuma. Precisa vir antes do `import pygame`.
 
-### Linhas 108 a 112
+### Linhas 108 a 111
 
 ```python
     import pygame
     from .core import Motor
-    from .meetings import rotulo
     from .ui import effects
     from .ui.app import App
 ```
 
-Importa o que a captura precisa: o pygame, o `Motor`, a função `rotulo` (formata um horário de reunião), o módulo de animações `effects` e a classe `App` (a tela).
+Importa o que a captura precisa: o pygame, o `Motor`, o módulo de animações `effects` e a classe `App` (a tela).
 
-### Linha 113
+### Linha 112
 
 ```python
     pygame.init()
@@ -486,7 +485,7 @@ Importa o que a captura precisa: o pygame, o `Motor`, a função `rotulo` (forma
 
 Inicializa os módulos do pygame (vídeo, fontes etc.).
 
-### Linha 114
+### Linha 113
 
 ```python
     tamanho = tuple(map(int, (args.tamanho or "1280x720").lower().split("x")))
@@ -494,7 +493,7 @@ Inicializa os módulos do pygame (vídeo, fontes etc.).
 
 Lê o tamanho pedido em `--tamanho` (padrão "1280x720"), passa para minúsculas, separa no "x" e converte cada parte em inteiro. `tuple(map(int, ...))` vira `(1280, 720)`.
 
-### Linha 115
+### Linha 114
 
 ```python
     tela = pygame.display.set_mode(tamanho)
@@ -502,7 +501,7 @@ Lê o tamanho pedido em `--tamanho` (padrão "1280x720"), passa para minúsculas
 
 Cria a "janela" (no driver falso) com esse tamanho.
 
-### Linha 116
+### Linha 115
 
 ```python
     cfg["tela"]["orientacao"] = "automatica"          # a forma da imagem decide o layout
@@ -510,7 +509,7 @@ Cria a "janela" (no driver falso) com esse tamanho.
 
 Força a orientação automática: se a imagem for mais alta que larga, o layout fica vertical.
 
-### Linha 117
+### Linha 116
 
 ```python
     motor = Motor(cfg)
@@ -518,7 +517,7 @@ Força a orientação automática: se a imagem for mais alta que larga, o layout
 
 Cria o motor (não chama `start`, porque aqui não precisa da thread).
 
-### Linhas 118 a 119
+### Linhas 117 a 118
 
 ```python
     if not args.clima:
@@ -527,7 +526,7 @@ Cria o motor (não chama `start`, porque aqui não precisa da thread).
 
 Se não foi pedido um clima de mentira (`--clima`), busca o clima real.
 
-### Linha 120
+### Linha 119
 
 ```python
     motor.atualizar_resumo(avisar_urgentes=False)
@@ -535,7 +534,7 @@ Se não foi pedido um clima de mentira (`--clima`), busca o clima real.
 
 Busca os dados e monta o resumo, sem disparar avisos de urgência (é só uma foto).
 
-### Linha 121
+### Linha 120
 
 ```python
     app = App(cfg, motor, tela)
@@ -543,7 +542,7 @@ Busca os dados e monta o resumo, sem disparar avisos de urgência (é só uma fo
 
 Cria a tela do app, desenhando na superfície criada na linha 115.
 
-### Linhas 122 a 123
+### Linhas 121 a 122
 
 ```python
     import time as _t
@@ -552,7 +551,7 @@ Cria a tela do app, desenhando na superfície criada na linha 115.
 
 Espera 1,5 segundo para o resumo dos e-mails, que roda em outra thread, terminar.
 
-### Linha 124
+### Linha 123
 
 ```python
     app.receber()
@@ -560,7 +559,7 @@ Espera 1,5 segundo para o resumo dos e-mails, que roda em outra thread, terminar
 
 `receber()` lê os eventos que o motor colocou na fila e atualiza a tela.
 
-### Linhas 125 a 126
+### Linhas 124 a 125
 
 ```python
     app.preset = args.clima
@@ -569,7 +568,7 @@ Espera 1,5 segundo para o resumo dos e-mails, que roda em outra thread, terminar
 
 Guarda o clima escolhido e manda o cenário usar esse clima.
 
-### Linhas 127 a 128
+### Linhas 126 a 127
 
 ```python
     if args.clima:
@@ -578,7 +577,7 @@ Guarda o clima escolhido e manda o cenário usar esse clima.
 
 Se um clima foi escolhido, copia os valores-alvo direto para os valores visíveis. Normalmente o cenário muda aos poucos (transição suave); na foto queremos o clima já "assentado".
 
-### Linha 129
+### Linha 128
 
 ```python
     app.pagina = args.pagina or "inicio"
@@ -586,7 +585,7 @@ Se um clima foi escolhido, copia os valores-alvo direto para os valores visívei
 
 Escolhe a aba mostrada (`--pagina`), ou "inicio" se não foi passada.
 
-### Linhas 130 a 133
+### Linhas 129 a 132
 
 ```python
     if args.hora:
@@ -597,7 +596,7 @@ Escolhe a aba mostrada (`--pagina`), ou "inicio" se não foi passada.
 
 Se foi passada uma hora (`--hora 20:30`), calcula quantas horas faltam ou sobram até ela e guarda em `desloc_horas`. O cenário então desenha o céu daquela hora.
 
-### Linha 134
+### Linha 133
 
 ```python
     app.agora = lambda: datetime.now().astimezone() + timedelta(hours=app.desloc_horas)
@@ -605,7 +604,7 @@ Se foi passada uma hora (`--hora 20:30`), calcula quantas horas faltam ou sobram
 
 Troca a função `agora` do app por uma `lambda` (função anônima de uma linha) que soma esse deslocamento à hora real.
 
-### Linha 135
+### Linha 134
 
 ```python
     quadros = 120
@@ -613,7 +612,7 @@ Troca a função `agora` do app por uma `lambda` (função anônima de uma linha
 
 Quantidade padrão de quadros a desenhar antes de tirar a foto (120 quadros = 4 s a 30 quadros por segundo), para as animações chegarem num ponto bonito.
 
-### Linhas 136 a 138
+### Linhas 135 a 137
 
 ```python
     if args.efeito == "bom_dia":
@@ -623,7 +622,7 @@ Quantidade padrão de quadros a desenhar antes de tirar a foto (120 quadros = 4 
 
 Se o efeito pedido for "bom_dia", adiciona a animação de bom dia com o nome do usuário e o número de itens, e tira a foto no quadro 75.
 
-### Linhas 139 a 142
+### Linhas 138 a 141
 
 ```python
     elif args.efeito == "fim":
@@ -634,40 +633,7 @@ Se o efeito pedido for "bom_dia", adiciona a animação de bom dia com o nome do
 
 Efeito "fim": acende as janelas dos prédios e adiciona a animação de fim do expediente.
 
-### Linhas 143 a 146
-
-```python
-    elif args.efeito == "agendado":
-        h = motor.agendador.conector.horarios_livres("", 30, [])[0]
-        app.efeitos.append(effects.Agendado("Ana", rotulo(h), "Reunião"))
-        quadros = 45
-```
-
-Efeito "agendado": pega o primeiro horário livre do conector de agenda (da demonstração) e mostra a animação de reunião agendada com a Ana.
-
-### Linhas 147 a 149
-
-```python
-    elif args.efeito == "alarme":
-        app.efeitos.append(effects.Alarme("Alarme", "Hora de acordar!"))
-        quadros = 20
-```
-
-Efeito "alarme": mostra a animação do alarme do celular.
-
-### Linhas 150 a 154
-
-```python
-    elif args.efeito == "proposta":
-        motor.tratar_pedido({"chat_id": "x", "user_id": "y", "nome": "Beatriz Lima",
-                             "texto": "Oi! Podemos marcar uma reunião essa semana pra alinhar o projeto?"})
-        app.receber()
-        app.toasts.clear()
-```
-
-Efeito "proposta": simula um pedido de reunião chegando no Teams. O motor trata o pedido (procura horários livres), a tela recebe o resultado e os avisos pequenos (toasts) são apagados para não cobrir a imagem.
-
-### Linhas 155 a 160
+### Linhas 142 a 147
 
 ```python
     if args.aba is not None:
@@ -680,7 +646,7 @@ Efeito "proposta": simula um pedido de reunião chegando no Teams. O motor trata
 
 Se foi pedida uma aba das Configurações (`--aba`): opcionalmente usa outro config.yaml de exemplo (`--config`), abre a tela de Configurações, escolhe a aba e desenha só 3 quadros.
 
-### Linhas 161 a 162
+### Linhas 148 a 149
 
 ```python
     for _ in range(quadros):
@@ -689,7 +655,7 @@ Se foi pedida uma aba das Configurações (`--aba`): opcionalmente usa outro con
 
 Desenha os quadros. `1 / 30` é o tempo de cada quadro em segundos (30 por segundo).
 
-### Linhas 163 a 164
+### Linhas 150 a 151
 
 ```python
     pygame.image.save(tela, args.shot)
@@ -698,7 +664,7 @@ Desenha os quadros. `1 / 30` é o tempo de cada quadro em segundos (30 por segun
 
 Salva a superfície como imagem PNG no caminho de `--shot` e avisa.
 
-### Linha 167
+### Linha 154
 
 ```python
 def main():
@@ -706,7 +672,7 @@ def main():
 
 Define `main`, a função principal.
 
-### Linha 168
+### Linha 155
 
 ```python
     p = argparse.ArgumentParser(prog="pixeldigest", description="Resumo diário animado em pixel art")
@@ -714,7 +680,7 @@ Define `main`, a função principal.
 
 Cria o leitor de argumentos com nome e descrição (aparecem no `-h`).
 
-### Linha 169
+### Linha 156
 
 ```python
     p.add_argument("comando", nargs="?", choices=["login", "testar", "resumo"], help="ação avulsa")
@@ -722,7 +688,7 @@ Cria o leitor de argumentos com nome e descrição (aparecem no `-h`).
 
 Argumento posicional opcional (`nargs="?"`): pode ser `login`, `testar` ou `resumo`. `choices` recusa qualquer outra palavra.
 
-### Linhas 170 a 171
+### Linhas 157 a 158
 
 ```python
     p.add_argument("--demo", action="store_true", help="usa dados de exemplo (sem contas reais)")
@@ -731,14 +697,14 @@ Argumento posicional opcional (`nargs="?"`): pode ser `login`, `testar` ou `resu
 
 Opções liga/desliga: `store_true` faz `args.demo` valer `True` quando `--demo` aparece.
 
-### Linhas 172 a 179
+### Linhas 159 a 166
 
 ```python
     p.add_argument("--config", help="caminho do config.yaml")
     p.add_argument("--shot", help="salva uma imagem da tela e sai")
     p.add_argument("--clima", default=None, help="sol, nublado, chuva ou tempestade (com --shot)")
     p.add_argument("--hora", default=None, help="HH:MM mostrado no cenário (com --shot)")
-    p.add_argument("--efeito", default=None, help="bom_dia, fim, agendado, alarme ou proposta (com --shot)")
+    p.add_argument("--efeito", default=None, help="bom_dia ou fim (com --shot)")
     p.add_argument("--aba", type=int, default=None, help="número da aba das Configurações (com --shot)")
     p.add_argument("--tamanho", default=None, help="LxA da imagem, ex.: 720x1280 (com --shot)")
     p.add_argument("--pagina", default=None, help="inicio, resumo, emails ou agenda (com --shot)")
@@ -746,7 +712,7 @@ Opções liga/desliga: `store_true` faz `args.demo` valer `True` quando `--demo`
 
 Opções com valor: caminho do config, arquivo da captura e os ajustes da captura (clima, hora, efeito, aba, tamanho e página). `type=int` converte o número da aba para inteiro.
 
-### Linha 180
+### Linha 167
 
 ```python
     args = p.parse_args()
@@ -754,7 +720,7 @@ Opções com valor: caminho do config, arquivo da captura e os ajustes da captur
 
 Lê de verdade os argumentos digitados (`sys.argv`) e devolve o objeto `args`.
 
-### Linha 182
+### Linha 169
 
 ```python
     preparar_log()
@@ -762,7 +728,7 @@ Lê de verdade os argumentos digitados (`sys.argv`) e devolve o objeto `args`.
 
 Liga o log.
 
-### Linhas 183 a 187
+### Linhas 170 a 174
 
 ```python
     try:
@@ -774,7 +740,7 @@ Liga o log.
 
 Carrega a configuração. Se ela tiver algum problema (`ConfigError`, ex.: horário inválido), mostra a mensagem e encerra com código 1 (código diferente de 0 indica erro para o sistema).
 
-### Linhas 189 a 196
+### Linhas 176 a 183
 
 ```python
     if args.comando == "login":
@@ -789,7 +755,7 @@ Carrega a configuração. Se ela tiver algum problema (`ConfigError`, ex.: horá
 
 Executa os comandos avulsos, se algum foi pedido. O `return` sai do `main` depois de cada um.
 
-### Linhas 197 a 198
+### Linhas 184 a 185
 
 ```python
     if ja_esta_aberto():
@@ -798,7 +764,7 @@ Executa os comandos avulsos, se algum foi pedido. O `return` sai do `main` depoi
 
 Se já existe outra cópia aberta, avisa e sai (não abre uma segunda janela).
 
-### Linhas 199 a 200
+### Linhas 186 a 187
 
 ```python
     if args.headless:
@@ -807,7 +773,7 @@ Se já existe outra cópia aberta, avisa e sai (não abre uma segunda janela).
 
 Modo sem tela.
 
-### Linhas 202 a 204
+### Linhas 189 a 191
 
 ```python
     import pygame
@@ -817,7 +783,7 @@ Modo sem tela.
 
 Importa o pygame, o motor e a tela só agora, porque os modos acima não precisam deles.
 
-### Linha 205
+### Linha 192
 
 ```python
     pygame.init()
@@ -825,7 +791,7 @@ Importa o pygame, o motor e a tela só agora, porque os modos acima não precisa
 
 Inicializa o pygame.
 
-### Linhas 206 a 207
+### Linhas 193 a 194
 
 ```python
     motor = Motor(cfg)
@@ -834,7 +800,7 @@ Inicializa o pygame.
 
 Cria o motor e liga a thread de segundo plano.
 
-### Linha 208
+### Linha 195
 
 ```python
     app = App(cfg, motor, demo_forcado=args.demo)          # a janela segue Configurações > Tela
@@ -842,7 +808,7 @@ Cria o motor e liga a thread de segundo plano.
 
 Cria a tela. `demo_forcado` indica que o `--demo` veio da linha de comando. O tamanho da janela segue o que está em Configurações > Tela.
 
-### Linhas 209 a 210
+### Linhas 196 a 197
 
 ```python
     if not config.existe() and not args.demo:
@@ -851,7 +817,7 @@ Cria a tela. `demo_forcado` indica que o `--demo` veio da linha de comando. O ta
 
 Na primeira vez (sem config.yaml) e fora da demonstração, a tela já abre nas Configurações.
 
-### Linha 211
+### Linha 198
 
 ```python
     app.rodar()
@@ -859,7 +825,7 @@ Na primeira vez (sem config.yaml) e fora da demonstração, a tela já abre nas 
 
 `rodar()` é o laço principal da tela: só termina quando a janela é fechada.
 
-### Linha 212
+### Linha 199
 
 ```python
     pygame.quit()
@@ -867,7 +833,7 @@ Na primeira vez (sem config.yaml) e fora da demonstração, a tela já abre nas 
 
 Encerra o pygame e libera a janela.
 
-### Linhas 215 a 216
+### Linhas 202 a 203
 
 ```python
 if __name__ == "__main__":

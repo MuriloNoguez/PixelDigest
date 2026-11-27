@@ -22,31 +22,16 @@ TOKENS = ROOT / "tokens"
 ARQ_CONFIG = ROOT / "config.yaml"
 ARQ_ENV = ROOT / ".env"
 
-TIPOS = {"slack", "clickup", "gmail", "microsoft", "zoom"}
-
-# Fusos do Brasil (IANA) -> nome usado pelo Outlook/Microsoft Graph
-FUSOS = {
-    "America/Sao_Paulo": "E. South America Standard Time",
-    "America/Bahia": "Bahia Standard Time",
-    "America/Fortaleza": "SA Eastern Standard Time",
-    "America/Recife": "SA Eastern Standard Time",
-    "America/Belem": "SA Eastern Standard Time",
-    "America/Cuiaba": "Central Brazilian Standard Time",
-    "America/Manaus": "SA Western Standard Time",
-    "America/Rio_Branco": "SA Pacific Standard Time",
-    "America/Noronha": "UTC-02",
-}
+TIPOS = {"slack", "clickup", "gmail"}
 
 PADRAO = {
     "demo": False,
     "usuario": {"nome": "", "fuso": "America/Sao_Paulo"},
     "clima": {"local": "São Paulo", "lat": None, "lon": None},
-    "horarios": {"inicio_dia": "07:00", "fim_dia": "18:00", "expediente": ["09:00", "18:00"]},
-    "notificacoes": {"discord": True, "celular": True, "ouvir_alarme": True},
+    "horarios": {"inicio_dia": "07:00", "fim_dia": "18:00"},
+    "notificacoes": {"discord": True, "celular": True},
     "ia": {"modelo": "claude-opus-5-5"},      # resumo dos e-mails com o Claude
     "tela": {"orientacao": "automatica", "resolucao": "1280x720", "tela_cheia": False},
-    "reunioes": {"duracao_padrao": 30, "dias_para_frente": 3, "responder_no_teams": False,
-                 "palavras": ["reunião", "reuniao", "call", "meet", "meeting", "conversar", "alinhar", "papo"]},
     "empresas": [],
 }
 
@@ -103,11 +88,9 @@ def preparar(bruto, demo=False):
     cfg = copy.deepcopy(bruto)
     u = cfg["usuario"]
     u["nome"] = u.get("nome") or "você"
-    u["fuso_windows"] = u.get("fuso_windows") or FUSOS.get(u["fuso"], "E. South America Standard Time")
     h = cfg["horarios"]
     h["inicio_dia"] = _hora(h["inicio_dia"], "início do dia")
     h["fim_dia"] = _hora(h["fim_dia"], "fim do dia")
-    h["expediente"] = (_hora(h["expediente"][0], "expediente"), _hora(h["expediente"][1], "expediente"))
     for emp in cfg["empresas"]:
         if not emp.get("nome"):
             raise ConfigError("toda empresa precisa de um nome")

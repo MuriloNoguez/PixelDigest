@@ -340,109 +340,7 @@ Manda a notificação de teste.
 
 Mensagem de sucesso.
 
-### Linhas 87 a 89
-
-```python
-def endereco_alarme(servidor, topico):
-    """Endereço para o MacroDroid. Funciona com GET ou POST e já leva título e mensagem."""
-    return f"{(servidor or 'https://ntfy.sh').rstrip('/')}/{topico}/publish?title=Alarme&message=Hora%20de%20acordar"
-```
-
-Monta o endereço que vai no MacroDroid. O `/publish` do ntfy aceita GET ou POST e recebe título e mensagem na própria URL (`%20` é o espaço codificado).
-
-### Linha 92
-
-```python
-def ultimas_mensagens(servidor, topico, token=""):
-```
-
-Lê o que chegou no tópico do alarme nas últimas 24 horas, para conferir se o celular está publicando.
-
-### Linha 93
-
-```python
-    """O que chegou no tópico do alarme nas últimas 24 h (para conferir se o celular está acertando)."""
-```
-
-Docstring.
-
-### Linhas 94 a 95
-
-```python
-    import json
-    from datetime import datetime
-```
-
-Imports usados só nesta função.
-
-### Linhas 96 a 97
-
-```python
-    if not topico:
-        raise net.ApiError("ntfy", "gere o tópico do alarme primeiro")
-```
-
-Precisa do tópico.
-
-### Linha 98
-
-```python
-    headers = {"Authorization": f"Bearer {token}"} if token else {}
-```
-
-Cabeçalho de autenticação, se houver.
-
-### Linhas 99 a 100
-
-```python
-    r = net.request("ntfy", "GET", f"{(servidor or 'https://ntfy.sh').rstrip('/')}/{topico}/json",
-                    headers=headers, params={"poll": "1", "since": "24h"})
-```
-
-Pede ao ntfy as mensagens guardadas: `poll=1` devolve o que já existe e encerra (sem ficar conectado), e `since=24h` limita às últimas 24 horas.
-
-### Linha 101
-
-```python
-    msgs = [json.loads(linha) for linha in r.text.splitlines() if linha.strip()]
-```
-
-Cada linha da resposta é um JSON; converte as linhas não vazias.
-
-### Linha 102
-
-```python
-    msgs = [m for m in msgs if m.get("event") == "message"]
-```
-
-Mantém só os eventos de mensagem.
-
-### Linhas 103 a 104
-
-```python
-    if not msgs:
-        return "Nada chegou do celular nas últimas 24 h. Confira o endereço no MacroDroid (use o QR code)."
-```
-
-Se nada chegou, explica o que conferir.
-
-### Linha 105
-
-```python
-    ultimas = [f"{datetime.fromtimestamp(m['time']):%d/%m %H:%M} \"{m.get('message', '')[:40]}\"" for m in msgs[-4:]]
-```
-
-Formata as quatro últimas com data, hora e o começo do texto.
-
-### Linha 106
-
-```python
-    return f"{len(msgs)} mensagem(ns) em 24 h. Últimas: " + " · ".join(ultimas)
-```
-
-Devolve quantas chegaram e as últimas, separadas por um ponto.
-
-### Linha 109
+### Linha 87
 
 ```python
 # ---------- Slack e ClickUp: descobrir canais e workspaces a partir do token ----------
@@ -450,7 +348,7 @@ Devolve quantas chegaram e as últimas, separadas por um ponto.
 
 Comentário: descobrir canais e workspaces a partir do token.
 
-### Linha 110
+### Linha 88
 
 ```python
 def slack_conectar(token):
@@ -458,7 +356,7 @@ def slack_conectar(token):
 
 Conecta no Slack e lista os canais.
 
-### Linhas 111 a 115
+### Linhas 89 a 93
 
 ```python
     """Valida o token e lista os canais. Devolve (descrição, [(id, nome)], meu_id).
@@ -470,7 +368,7 @@ Conecta no Slack e lista os canais.
 
 Docstring: diferença entre o token de usuário (xoxp, vê tudo o que você vê, inclusive privados) e o de bot (xoxb, só canais públicos e onde foi convidado).
 
-### Linhas 116 a 117
+### Linhas 94 a 95
 
 ```python
     if not token.startswith(("xoxb-", "xoxp-")):
@@ -479,7 +377,7 @@ Docstring: diferença entre o token de usuário (xoxp, vê tudo o que você vê,
 
 Confere o começo do token. `startswith` aceita uma tupla de opções.
 
-### Linha 118
+### Linha 96
 
 ```python
     h = {"Authorization": f"Bearer {token}"}
@@ -487,7 +385,7 @@ Confere o começo do token. `startswith` aceita uma tupla de opções.
 
 Cabeçalho com o token.
 
-### Linha 119
+### Linha 97
 
 ```python
     eu = net.get_json("Slack", "https://slack.com/api/auth.test", headers=h)
@@ -495,7 +393,7 @@ Cabeçalho com o token.
 
 `auth.test` confere se o token é válido e devolve o usuário e o workspace.
 
-### Linhas 120 a 121
+### Linhas 98 a 99
 
 ```python
     if not eu.get("ok"):
@@ -504,7 +402,7 @@ Cabeçalho com o token.
 
 A API do Slack responde HTTP 200 mesmo em erro, com `ok: false`. Por isso conferimos o `ok`.
 
-### Linha 122
+### Linha 100
 
 ```python
     usuario = token.startswith("xoxp-")
@@ -512,7 +410,7 @@ A API do Slack responde HTTP 200 mesmo em erro, com `ok: false`. Por isso confer
 
 É token de usuário?
 
-### Linha 123
+### Linha 101
 
 ```python
     metodo = "users.conversations" if usuario else "conversations.list"
@@ -520,7 +418,7 @@ A API do Slack responde HTTP 200 mesmo em erro, com `ok: false`. Por isso confer
 
 Escolhe o método: `users.conversations` (canais de que você participa) para usuário, `conversations.list` (todos os públicos) para bot.
 
-### Linha 124
+### Linha 102
 
 ```python
     canais, cursor = [], None
@@ -528,7 +426,7 @@ Escolhe o método: `users.conversations` (canais de que você participa) para us
 
 Lista de canais e o cursor da paginação.
 
-### Linha 125
+### Linha 103
 
 ```python
     for _ in range(60):                     # o Slack devolve a lista em páginas
@@ -536,7 +434,7 @@ Lista de canais e o cursor da paginação.
 
 Até 60 páginas. O comentário explica: o Slack devolve a lista em páginas.
 
-### Linha 126
+### Linha 104
 
 ```python
         params = {"types": "public_channel,private_channel", "exclude_archived": "true", "limit": 200}
@@ -544,7 +442,7 @@ Até 60 páginas. O comentário explica: o Slack devolve a lista em páginas.
 
 Parâmetros: canais públicos e privados, sem os arquivados, até 200 por página.
 
-### Linhas 127 a 128
+### Linhas 105 a 106
 
 ```python
         if cursor:
@@ -553,7 +451,7 @@ Parâmetros: canais públicos e privados, sem os arquivados, até 200 por págin
 
 Se há cursor, pede a próxima página.
 
-### Linha 129
+### Linha 107
 
 ```python
         d = net.get_json("Slack", "https://slack.com/api/" + metodo, headers=h, params=params)
@@ -561,7 +459,7 @@ Se há cursor, pede a próxima página.
 
 Faz a chamada.
 
-### Linhas 130 a 131
+### Linhas 108 a 109
 
 ```python
         if not d.get("ok"):
@@ -570,7 +468,7 @@ Faz a chamada.
 
 Se não deu certo, provavelmente faltam permissões (escopos) no app do Slack.
 
-### Linha 132
+### Linha 110
 
 ```python
         canais += d.get("channels", [])
@@ -578,7 +476,7 @@ Se não deu certo, provavelmente faltam permissões (escopos) no app do Slack.
 
 Acrescenta os canais desta página.
 
-### Linha 133
+### Linha 111
 
 ```python
         cursor = (d.get("response_metadata") or {}).get("next_cursor")
@@ -586,7 +484,7 @@ Acrescenta os canais desta página.
 
 Pega o cursor da próxima página, que vem dentro de `response_metadata`.
 
-### Linhas 134 a 135
+### Linhas 112 a 113
 
 ```python
         if not cursor:
@@ -595,7 +493,7 @@ Pega o cursor da próxima página, que vem dentro de `response_metadata`.
 
 Sem cursor, acabaram as páginas.
 
-### Linha 136
+### Linha 114
 
 ```python
     lista = sorted(((c["id"], c["name"] + (" (privado)" if c.get("is_private") else "")) for c in canais), key=lambda c: c[1])
@@ -603,7 +501,7 @@ Sem cursor, acabaram as páginas.
 
 Monta a lista (id, nome) com "(privado)" nos canais privados e ordena pelo nome.
 
-### Linhas 137 a 141
+### Linhas 115 a 119
 
 ```python
     if usuario:
@@ -615,7 +513,7 @@ Monta a lista (id, nome) com "(privado)" nos canais privados e ordena pelo nome.
 
 Texto explicativo: para usuário, quantos canais; para bot, o aviso das limitações.
 
-### Linha 142
+### Linha 120
 
 ```python
     return texto, lista, (eu.get("user_id") if usuario else "")
@@ -623,7 +521,7 @@ Texto explicativo: para usuário, quantos canais; para bot, o aviso das limitaç
 
 Devolve o texto, a lista e o id do usuário (o programa usa para saber o que é menção a você).
 
-### Linha 145
+### Linha 123
 
 ```python
 def clickup_workspaces(token):
@@ -631,7 +529,7 @@ def clickup_workspaces(token):
 
 Valida o token do ClickUp e lista os workspaces.
 
-### Linha 146
+### Linha 124
 
 ```python
     """Valida o token e lista os workspaces. Devolve [(id, nome)]."""
@@ -639,7 +537,7 @@ Valida o token do ClickUp e lista os workspaces.
 
 Docstring.
 
-### Linhas 147 a 148
+### Linhas 125 a 126
 
 ```python
     if not token.startswith("pk_"):
@@ -648,7 +546,7 @@ Docstring.
 
 O token pessoal do ClickUp começa com "pk_".
 
-### Linha 149
+### Linha 127
 
 ```python
     d = net.get_json("ClickUp", "https://api.clickup.com/api/v2/team", headers={"Authorization": token})
@@ -656,7 +554,7 @@ O token pessoal do ClickUp começa com "pk_".
 
 Chama a API (o ClickUp usa o token direto no cabeçalho, sem a palavra Bearer).
 
-### Linha 150
+### Linha 128
 
 ```python
     return [(str(t["id"]), t["name"]) for t in d.get("teams", [])]
@@ -664,7 +562,7 @@ Chama a API (o ClickUp usa o token direto no cabeçalho, sem a palavra Bearer).
 
 Devolve a lista de (id, nome) dos workspaces.
 
-### Linha 153
+### Linha 131
 
 ```python
 def testar_claude(chave, modelo):
@@ -672,7 +570,7 @@ def testar_claude(chave, modelo):
 
 Confere a chave do Claude.
 
-### Linha 154
+### Linha 132
 
 ```python
     """Chamada mínima para conferir a chave do Claude."""
@@ -680,7 +578,7 @@ Confere a chave do Claude.
 
 Docstring.
 
-### Linhas 155 a 156
+### Linhas 133 a 134
 
 ```python
     if not chave.startswith("sk-ant-"):
@@ -689,7 +587,7 @@ Docstring.
 
 A chave começa com "sk-ant-".
 
-### Linha 157
+### Linha 135
 
 ```python
     import anthropic
@@ -697,7 +595,7 @@ A chave começa com "sk-ant-".
 
 Importa o SDK.
 
-### Linhas 158 a 160
+### Linhas 136 a 138
 
 ```python
     try:
@@ -707,7 +605,7 @@ Importa o SDK.
 
 Faz a menor chamada possível (16 tokens de resposta) só para ver se a chave funciona.
 
-### Linhas 161 a 164
+### Linhas 139 a 142
 
 ```python
     except anthropic.AuthenticationError as exc:
@@ -718,7 +616,7 @@ Faz a menor chamada possível (16 tokens de resposta) só para ver se a chave fu
 
 Transforma os erros do SDK em `ApiError` com mensagens claras.
 
-### Linha 165
+### Linha 143
 
 ```python
     return "funcionando! O resumo dos e-mails vai usar a IA"
@@ -726,7 +624,7 @@ Transforma os erros do SDK em `ApiError` com mensagens claras.
 
 Mensagem de sucesso.
 
-### Linha 168
+### Linha 146
 
 ```python
 def testar_servico(tipo, empresa, opcoes, cfg):
@@ -734,7 +632,7 @@ def testar_servico(tipo, empresa, opcoes, cfg):
 
 Testa um serviço de verdade com as opções que estão na tela.
 
-### Linha 169
+### Linha 147
 
 ```python
     """Cria o conector com as opções da tela e tenta coletar de verdade."""
@@ -742,7 +640,7 @@ Testa um serviço de verdade com as opções que estão na tela.
 
 Docstring.
 
-### Linha 170
+### Linha 148
 
 ```python
     from .connectors import TIPOS
@@ -750,7 +648,7 @@ Docstring.
 
 Importa o dicionário de tipos de conector (tipo para classe).
 
-### Linha 171
+### Linha 149
 
 ```python
     con = TIPOS[tipo](empresa, opcoes, cfg)
@@ -758,7 +656,7 @@ Importa o dicionário de tipos de conector (tipo para classe).
 
 Cria o conector do tipo escolhido.
 
-### Linhas 172 a 173
+### Linhas 150 a 151
 
 ```python
     if con.precisa_login():
@@ -767,7 +665,7 @@ Cria o conector do tipo escolhido.
 
 Se ainda falta o login OAuth, avisa.
 
-### Linha 174
+### Linha 152
 
 ```python
     itens = con.coletar()
@@ -775,7 +673,7 @@ Se ainda falta o login OAuth, avisa.
 
 Coleta de verdade.
 
-### Linha 175
+### Linha 153
 
 ```python
     texto = f"funcionando! {len(itens)} itens encontrados agora"
@@ -783,7 +681,7 @@ Coleta de verdade.
 
 Mensagem com quantos itens vieram.
 
-### Linhas 176 a 178
+### Linhas 154 a 156
 
 ```python
     avisos = getattr(con, "avisos", [])
@@ -793,7 +691,7 @@ Mensagem com quantos itens vieram.
 
 Se o conector anotou avisos (ex.: canais que não deu para ler), mostra até três.
 
-### Linha 179
+### Linha 157
 
 ```python
     return texto
@@ -801,7 +699,7 @@ Se o conector anotou avisos (ex.: canais que não deu para ler), mostra até tr�
 
 Devolve o texto.
 
-### Linha 182
+### Linha 160
 
 ```python
 # ---------- iniciar com o Windows ----------
@@ -809,7 +707,7 @@ Devolve o texto.
 
 Comentário: iniciar com o Windows.
 
-### Linhas 183 a 185
+### Linhas 161 a 163
 
 ```python
 def _atalho_inicializar():
@@ -819,7 +717,7 @@ def _atalho_inicializar():
 
 Caminho do arquivo na pasta Inicializar do Windows (tudo o que está nela abre quando o usuário entra no Windows).
 
-### Linhas 188 a 189
+### Linhas 166 a 167
 
 ```python
 def inicia_com_windows():
@@ -828,7 +726,7 @@ def inicia_com_windows():
 
 Diz se o início automático está ligado: só no Windows e se o arquivo existir.
 
-### Linha 192
+### Linha 170
 
 ```python
 def definir_inicio_com_windows(ligar):
@@ -836,7 +734,7 @@ def definir_inicio_com_windows(ligar):
 
 Liga ou desliga o início automático.
 
-### Linha 193
+### Linha 171
 
 ```python
     """Cria (ou apaga) um atalho na pasta Inicializar que abre o PixelDigest sem janela preta."""
@@ -844,7 +742,7 @@ Liga ou desliga o início automático.
 
 Docstring: cria um script que abre o programa sem a janela preta do terminal.
 
-### Linhas 194 a 195
+### Linhas 172 a 173
 
 ```python
     if sys.platform != "win32":
@@ -853,7 +751,7 @@ Docstring: cria um script que abre o programa sem a janela preta do terminal.
 
 Fora do Windows não faz nada.
 
-### Linha 196
+### Linha 174
 
 ```python
     atalho = _atalho_inicializar()
@@ -861,7 +759,7 @@ Fora do Windows não faz nada.
 
 Caminho do arquivo.
 
-### Linhas 197 a 199
+### Linhas 175 a 177
 
 ```python
     if not ligar:
@@ -871,7 +769,7 @@ Caminho do arquivo.
 
 Para desligar, apaga o arquivo (`missing_ok=True` não reclama se ele já não existir).
 
-### Linha 200
+### Linha 178
 
 ```python
     pythonw = Path(sys.executable).with_name("pythonw.exe")
@@ -879,7 +777,7 @@ Para desligar, apaga o arquivo (`missing_ok=True` não reclama se ele já não e
 
 Caminho do `pythonw.exe`, a versão do Python que roda sem abrir terminal. Fica na mesma pasta do Python atual.
 
-### Linhas 201 a 204
+### Linhas 179 a 182
 
 ```python
     atalho.write_text(

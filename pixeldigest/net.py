@@ -81,9 +81,3 @@ def request(service, method, url, *, retries=3, timeout=15, client=None, backoff
 def get_json(service, url, **kwargs):
     """Atalho: GET que já devolve o JSON."""
     return request(service, "GET", url, **kwargs).json()
-
-
-def post_json(service, url, payload, **kwargs):
-    """Atalho: POST com corpo JSON que devolve o JSON da resposta (ou {} se vazio)."""
-    resp = request(service, "POST", url, json=payload, **kwargs)
-    return resp.json() if resp.content else {}
