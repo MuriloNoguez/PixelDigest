@@ -1,11 +1,10 @@
-"""Texto em pixel art com acentos.
+"""Texto legível para os controles e títulos em pixel art com acentos.
 
-Duas fontes gratuitas (licença OFL, arquivos em ui/fontes/):
-- "texto":  Pixelify Sans, para quase tudo (tem todos os acentos do português);
+Fontes gratuitas (licença OFL, arquivos em ui/fontes/):
+- "texto" e "rotulo": Noto Sans regular e negrito, com suavização;
 - "titulo": Silkscreen, letras de fliperama para títulos e números grandes.
 
-As fontes são desenhadas SEM suavização (antialias=False), então os pixels ficam
-retinhos como num jogo antigo.
+Silkscreen preserva o desenho pixelado do relógio e da marca.
 
 "escala" é o tamanho: 1 = pequeno, 2 = normal, 3 = subtítulo ... 10 = enorme.
 As funções medem em pixels de verdade, então quebrar linha e cortar com "…"
@@ -17,10 +16,11 @@ from pathlib import Path
 import pygame
 
 PASTA = Path(__file__).resolve().parent / "fontes"
-ARQUIVOS = {"texto": "PixelifySans.ttf", "titulo": "Silkscreen-Regular.ttf"}
+ARQUIVOS = {"texto": "NotoSans-Regular.ttf", "rotulo": "NotoSans-Bold.ttf", "titulo": "Silkscreen-Regular.ttf"}
 # tamanho em pixels para cada escala (a Silkscreen fica nítida em múltiplos de 8)
 TAMANHOS = {
-    "texto": {1: 16, 2: 20, 3: 24, 4: 32, 5: 40, 6: 48, 7: 56, 8: 64, 9: 80, 10: 96},
+    "texto": {1: 15, 2: 18, 3: 22, 4: 28, 5: 36, 6: 44, 7: 52, 8: 60, 9: 72, 10: 88},
+    "rotulo": {1: 15, 2: 18, 3: 22, 4: 28, 5: 36, 6: 44, 7: 52, 8: 60, 9: 72, 10: 88},
     "titulo": {1: 8, 2: 16, 3: 24, 4: 32, 5: 40, 6: 48, 7: 56, 8: 64, 9: 80, 10: 96},
 }
 
@@ -46,11 +46,14 @@ def render(texto, escala=2, cor=(255, 255, 255), shadow=None, familia="texto"):
         _cache.move_to_end(chave)
         return _cache[chave]
     f = fonte(escala, familia)
-    frente = f.render(texto, False, cor)
+    suavizar = familia != "titulo"
+    frente = f.render(texto, suavizar, cor)
+    if suavizar:
+        shadow = None
     if shadow:
         d = max(1, f.get_height() // 12)          # sombra proporcional ao tamanho
         surf = pygame.Surface((frente.get_width() + d, frente.get_height() + d), pygame.SRCALPHA)
-        surf.blit(f.render(texto, False, shadow), (d, d))
+        surf.blit(f.render(texto, suavizar, shadow), (d, d))
         surf.blit(frente, (0, 0))
     else:
         surf = frente
@@ -66,6 +69,10 @@ def largura(texto, escala=2, familia="texto"):
 
 def altura(escala=2, familia="texto"):
     return fonte(escala, familia).get_height()
+
+
+def entrelinha(escala=2, familia="texto"):
+    return fonte(escala, familia).get_linesize() + 3
 
 
 def cortar(texto, largura_max, escala=2, familia="texto"):

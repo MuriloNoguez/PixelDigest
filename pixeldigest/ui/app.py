@@ -15,16 +15,20 @@ A tela nunca chama APIs diretamente: ela manda comandos para o Motor e
 desenha os eventos que ele devolve (fila). Assim a animação não trava.
 """
 import os
+import logging
+import sys
 import queue
 import webbrowser
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pygame
 
 from .. import config
+from ..sistema import MonitorSistema
 from ..config import cor_rgb
 from ..models import ALTA, URGENTE
-from . import effects, font, icons, tela
+from . import effects, font, icons, tela, monitor, temas
 from .effects import BomDia, FimDia, Toast
 from .scene import PRESETS, Cena
 from .settings import TelaConfig
@@ -34,7 +38,7 @@ MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "a
          "setembro", "outubro", "novembro", "dezembro"]
 NOMES_SERVICO = {"slack": "Slack", "clickup": "ClickUp", "gmail": "Gmail", "google_agenda": "Google"}
 COR_PRIO = {URGENTE: (255, 84, 84), ALTA: (255, 176, 60)}
-BRANCO, CINZA, AMARELO, VERDE, VERMELHO, AZUL = (240, 242, 248), (150, 156, 178), (255, 205, 80), (90, 200, 110), (255, 95, 95), (90, 170, 255)
+BRANCO, CINZA, AMARELO, VERDE, VERMELHO, AZUL = (240, 242, 248), (190, 202, 222), (255, 205, 80), (90, 200, 110), (255, 95, 95), (90, 170, 255)
 SOMBRA = (8, 10, 18)
 ABAS = [("inicio", "Início", "casa"), ("resumo", "Resumo", "lista"), ("emails", "E-mails", "email"),
         ("agenda", "Agenda", "evento"), ("config", "Configurar", "engrenagem")]
@@ -43,15 +47,15 @@ ABAS = [("inicio", "Início", "casa"), ("resumo", "Resumo", "lista"), ("emails",
 _paineis = {}
 
 
-def painel(superficie, rect, alpha=170, borda=None):
+def painel(superficie, rect, alpha=170, borda=None, cor=(10, 12, 22)):
     """Fundo escuro semitransparente. A Surface é reaproveitada (não cria uma nova a cada quadro)."""
-    chave = (rect.w, rect.h, alpha)
+    chave = (rect.w, rect.h, alpha, cor)
     caixa = _paineis.get(chave)
     if caixa is None:
         if len(_paineis) > 60:
             _paineis.clear()
         caixa = _paineis[chave] = pygame.Surface(rect.size, pygame.SRCALPHA)
-        caixa.fill((10, 12, 22, alpha))
+        caixa.fill((*cor, alpha))
     superficie.blit(caixa, rect.topleft)
     if borda:
         pygame.draw.rect(superficie, borda, rect, 2)
@@ -76,14 +80,21 @@ def erro_amigavel(texto):
 
 
 class App:
-    def __init__(self, cfg, motor, janela=None, demo_forcado=False):
+    def __init__(self, cfg, motor, janela=None, demo_forcado=False, widget_nativo=False):
         self.cfg = cfg
+        self.widget_nativo = widget_nativo
+        self.proximo_modo = None
+        self.widget = cfg["tela"].get("widget", False) and (not widget_nativo or janela is not None)
+        self.tema = temas.obter(cfg["tela"].get("tema"))
+        self.aviso_janela = ""
         self.motor = motor
         self.demo = cfg["demo"]
         self.demo_forcado = demo_forcado      # veio do --demo na linha de comando
         self.nome = cfg["usuario"]["nome"]
         self.janela_fixa = janela is not None  # imagens do README usam uma janela fixa
         self.janela = janela or self._criar_janela()
+        from .identidade import aplicar_pygame
+        aplicar_pygame()
         pygame.display.set_caption("PixelDigest" + (" (demonstração)" if self.demo else ""))
         self.relogio = pygame.time.Clock()
         self.orientacao = None
@@ -103,23 +114,48 @@ class App:
         self.confirmar_limpar = -99999  # momento do 1º clique em "Limpar" (precisa clicar 2 vezes)
         self.resumos_email = {}       # conta -> {"resumo", "pontos", "gerado", "fonte"}
         self.conta_email = None       # aba escolhida no resumo dos e-mails
+        # Trocar painel/widget não depende de esperar a próxima consulta às APIs.
+        self.resumo = getattr(motor, "resumo", None)
+        self.cores = dict(getattr(motor, "cores", {}))
+        self.clima = getattr(motor, "clima", None)
+        self.resumos_email = dict(getattr(motor, "resumos_email", {}))
+        self.conta_email = next(iter(self.resumos_email), None)
+        if self.clima:
+            self.cena.definir_clima(clima=self.clima)
         self.rodando = True
+        self.monitor = MonitorSistema()
+        self.monitor.start()
+
+    def painel(self, rect, alpha=170, borda=None):
+        painel(self.tela, rect, max(200, alpha), borda, self.tema["fundo"])
 
     # ---------- janela, orientação e layout (as "media queries") ----------
     def _criar_janela(self):
         t = self.cfg.get("tela", {})
-        tamanho = tela.tamanho(t.get("resolucao", "1280x720"))
-        if t.get("tela_cheia"):
-            return pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
-        return pygame.display.set_mode(tamanho, pygame.RESIZABLE)
+        if self.widget:
+            janela = pygame.display.set_mode((420, 520))
+        elif t.get("tela_cheia"):
+            janela = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+        else:
+            janela = pygame.display.set_mode(tela.tamanho(t.get("resolucao", "1280x720")), pygame.RESIZABLE)
+        self.aviso_janela = ""
+        no_topo = bool(self.widget and t.get("sempre_no_topo"))
+        if no_topo or getattr(self, "_topo_ativo", False):
+            try:
+                pygame.Window.from_display_module().always_on_top = no_topo
+                self._topo_ativo = no_topo
+            except pygame.error:
+                self.aviso_janela = "Seu ambiente não permite manter acima das janelas."
+                logging.getLogger(__name__).info(self.aviso_janela)
+        return janela
 
     def aplicar_layout(self):
         """Escolhe horizontal/vertical pela configuração (ou pelo formato da janela) e monta as áreas."""
-        nova = tela.orientacao(self.cfg.get("tela", {}), self.janela.get_size())
+        nova = "widget" if self.widget else tela.orientacao(self.cfg.get("tela", {}), self.janela.get_size())
         if nova == self.orientacao:
             return
         self.orientacao = nova
-        lw, lh = tela.LOGICO[nova]
+        lw, lh = (420, 520) if self.widget else tela.LOGICO[nova]
         self.tela = pygame.Surface((lw, lh))
         vertical = nova == "vertical"
         self.nav_h = 116 if vertical else 84
@@ -129,6 +165,9 @@ class App:
         self.r_conteudo = pygame.Rect(m, self.topo_h + 12, lw - 2 * m, lh - self.topo_h - 12 - self.nav_h - 12)
         antigo = self.cena
         self.cena = Cena(lw // 4, lh // 4)
+        local = self.cfg.get("clima", {})
+        ambiente = local.get("ambiente", "automatico")
+        self.cena.ambiente = local.get("ambiente_detectado", "urbano") if ambiente == "automatico" else ambiente
         if antigo is not None:                           # mantém o clima que já estava na tela
             self.cena.vis, self.cena.alvo = antigo.vis, antigo.alvo
             self.cena.nascer, self.cena.por = antigo.nascer, antigo.por
@@ -142,25 +181,36 @@ class App:
 
     # ---------- configurações ----------
     def abrir_config(self, primeira_vez=False, aba=0):
+        if self.widget:
+            self.alternar_widget()
         self.config_tela = TelaConfig(self, primeira_vez, self.orientacao)
-        self.config_tela.aba = aba
+        if not self.config_tela.restaurado or aba != 0:
+            self.config_tela.aba = aba
 
     def recarregar(self):
         """Depois de salvar: lê a configuração nova, ajusta a janela e reinicia o Motor."""
         from ..core import Motor
         tela_antes = dict(self.cfg.get("tela", {}))
+        widget_antes = self.widget
         self.motor.encerrar()
         self.cfg = config.carregar(demo=self.demo_forcado)
+        quer_widget = self.cfg["tela"].get("widget", False)
+        self.widget = quer_widget and not self.widget_nativo
+        self.tema = temas.obter(self.cfg["tela"].get("tema"))
         self.demo, self.nome = self.cfg["demo"], self.cfg["usuario"]["nome"]
-        if not self.janela_fixa and self.cfg.get("tela") != tela_antes:
+        if not self.janela_fixa and (self.cfg.get("tela") != tela_antes or self.widget != widget_antes):
             self.janela = self._criar_janela()
         self.orientacao = None
         self.aplicar_layout()
+        from .identidade import aplicar_pygame
+        aplicar_pygame()
         pygame.display.set_caption("PixelDigest" + (" (demonstração)" if self.demo else ""))
         self.resumo, self.clima, self.preset = None, None, None
         self.motor = Motor(self.cfg)
         self.motor.start()
         self.toasts.append(Toast("Configurações salvas", "carregando as informações…", VERDE))
+        if quer_widget and self.widget_nativo:
+            self.proximo_modo, self.rodando = True, False
 
     # ---------- eventos que vêm do Motor ----------
     def receber(self):
@@ -194,7 +244,17 @@ class App:
 
     # ---------- teclado e mouse ----------
     def tratar(self, ev):
-        if ev.type == pygame.QUIT:
+        if ev.type == pygame.KEYDOWN and ev.key == pygame.K_q and ev.mod & pygame.KMOD_CTRL:
+            if self.config_tela:
+                self.config_tela.guardar_rascunho(forcar=True)
+            self.rodando = False
+            self.proximo_modo = None
+        elif ev.type == pygame.QUIT:
+            if self.config_tela:
+                self.config_tela.guardar_rascunho(forcar=True)
+            if (getattr(self, "widget_nativo", False) and self.cfg["tela"].get("manter_ativo", False)
+                    and not self.demo and not config.precisa_configurar(self.cfg)):
+                self.proximo_modo = True
             self.rodando = False
         elif self.config_tela:
             self.config_tela.evento(ev)           # com as Configurações abertas, o teclado é delas
@@ -219,7 +279,9 @@ class App:
 
     def tecla(self, ev):
         k = ev.key
-        if k in (pygame.K_LEFT, pygame.K_RIGHT):
+        if k == pygame.K_F8:
+            self.alternar_widget()
+        elif k in (pygame.K_LEFT, pygame.K_RIGHT):
             abas = [a for a, _, _ in ABAS if a != "config"]
             i = abas.index(self.pagina) + (1 if k == pygame.K_RIGHT else -1)
             self.pagina = abas[i % len(abas)]
@@ -257,9 +319,52 @@ class App:
         self.motor.comandos.put(("atualizar", {}))
         self.status = "atualizando…"
 
+    def alternar_widget(self):
+        if self.widget_nativo and not self.janela_fixa:
+            self.proximo_modo, self.rodando = True, False
+            return
+        self.widget = not self.widget
+        if not self.janela_fixa:
+            self.janela = self._criar_janela()
+        self.orientacao = None
+        self.aplicar_layout()
+
+    def proximo_tema(self):
+        nomes = list(temas.TEMAS)
+        atual = self.cfg["tela"].get("tema", "original")
+        self.cfg["tela"]["tema"] = nomes[(nomes.index(atual) + 1) % len(nomes)] if atual in nomes else nomes[0]
+        self.tema = temas.obter(self.cfg["tela"]["tema"])
+        if not self.demo:
+            try:
+                bruto = config.carregar_bruto()
+                bruto["tela"]["tema"] = self.cfg["tela"]["tema"]
+                config.salvar(bruto, {})
+            except (OSError, config.ConfigError):
+                self.toasts.append(Toast("Tema temporário", "Não foi possível salvar a preferência.", AMARELO))
+
+    def pagina_widget(self, agora):
+        t = self.tema
+        self.painel(pygame.Rect(0, 0, 420, 166), 210)
+        self.escrever("PixelDigest", 18, 12, 2, t["destaque"], "titulo")
+        self.escrever(f"{agora:%H:%M}", 16, 44, 7, t["texto"], "titulo")
+        self.escrever(self.data_extenso(agora), 18, 124, 1, t["suave"])
+        monitor.desenhar(self.tela, pygame.Rect(0, 166, 420, 212), self.monitor.medidas, t)
+        self.painel(pygame.Rect(0, 378, 420, 142), 245)
+        leitura = self.monitor.medidas
+        urgentes = self.contadores(agora)[0][1]
+        detalhe = f"{urgentes} urgente(s)"
+        if leitura.bateria is not None:
+            detalhe += f" · bateria {leitura.bateria:.0f}%" + (" carregando" if leitura.carregando else "")
+        self.escrever(detalhe, 16, 388, 1, t["texto"])
+        self.escrever("Arraste pelo topo · F8 abre o painel", 16, 414, 1, t["suave"])
+        self.botao(pygame.Rect(16, 445, 184, 36), "Abrir painel", t["destaque"], self.alternar_widget)
+        self.botao(pygame.Rect(212, 445, 192, 36), "Trocar tema", t["destaque"], self.proximo_tema)
+        rodape = leitura.erro or self.aviso_janela or f"{t['nome']} · 2 s · botão direito: opções"
+        self.escrever(font.cortar(rodape, 388, 1), 16, 494, 1, t["suave"])
+
     # ---------- utilidades de desenho ----------
     def agora(self):
-        return datetime.now().astimezone() + timedelta(hours=self.desloc_horas)
+        return datetime.now(ZoneInfo(self.cfg["usuario"]["fuso"])) + timedelta(hours=self.desloc_horas)
 
     def escrever(self, texto, x, y, escala=2, cor=BRANCO, familia="texto", sombra=SOMBRA):
         surf = font.render(texto, escala, cor, shadow=sombra, familia=familia)
@@ -272,7 +377,7 @@ class App:
 
     def botao(self, rect, texto, cor, acao, cheio=False):
         sobre = rect.collidepoint(tela.mouse_pos())
-        painel(self.tela, rect, 235 if sobre else 190, cor)
+        self.painel(rect, 235 if sobre else 190, cor)
         if sobre or cheio:
             pygame.draw.rect(self.tela, cor, rect.inflate(-6, -6))
         t = font.render(texto, 2, (12, 14, 24) if (sobre or cheio) else cor)
@@ -298,7 +403,7 @@ class App:
 
     def cabecalho_painel(self, area, titulo, direita=""):
         """Título da aba dentro do painel + texto à direita. Devolve o y onde começa o conteúdo."""
-        painel(self.tela, area, 175 + int(55 * self.cena.escuro))
+        self.painel(area, 175 + int(55 * self.cena.escuro))
         self.escrever(titulo, area.x + 16, area.y + 14, 2, BRANCO, "titulo", sombra=None)
         if direita:
             t = font.render(direita, 1, CINZA)
@@ -323,7 +428,7 @@ class App:
     # ---------- topo (abas internas) ----------
     def desenhar_topo(self, agora):
         lw = self.tela.get_width()
-        painel(self.tela, pygame.Rect(0, 0, lw, self.topo_h), 185)
+        self.painel(pygame.Rect(0, 0, lw, self.topo_h), 185)
         pygame.draw.line(self.tela, (60, 70, 100), (0, self.topo_h), (lw, self.topo_h), 2)
         w = self.escrever(f"{agora:%H:%M}", 18, 10, 4, BRANCO, "titulo")
         self.escrever(self.data_extenso(agora), 26 + w, 20 if self.orientacao == "horizontal" else 14, 1, (200, 206, 222))
@@ -362,7 +467,7 @@ class App:
         if vertical:
             cx = c.centerx
             heroi = pygame.Rect(c.x, c.y, c.w, 420)
-            painel(self.tela, heroi, 120)
+            self.painel(heroi, 120)
             self.centralizado(f"{agora:%H:%M}", cx, heroi.y + 24, 10, BRANCO, "titulo")
             self.centralizado(self.data_extenso(agora), cx, heroi.y + 134, 3, (220, 224, 236))
             self.bloco_clima(pygame.Rect(c.x + 20, heroi.y + 190, c.w - 40, 220), agora, previsao=4)
@@ -370,9 +475,11 @@ class App:
             y = self.cartao_proximo(pygame.Rect(c.x, y, c.w, 92), agora) + 14
             self.blocos_contadores(pygame.Rect(c.x, y, c.w, 250), agora, 2)
             self.linha_status(pygame.Rect(c.x, y + 264, c.w, 56))
+            monitor.desenhar(self.tela, pygame.Rect(c.x, y + 340, c.w, 60), self.monitor.medidas, self.tema, compacto=True)
+            self.botao(pygame.Rect(c.x, y + 420, 260, 42), "Abrir widget · F8", self.tema["destaque"], self.alternar_widget)
         else:
             esquerda = pygame.Rect(c.x, c.y, 640, c.h)
-            painel(self.tela, esquerda, 120)
+            self.painel(esquerda, 120)
             self.escrever(f"{agora:%H:%M}", esquerda.x + 30, esquerda.y + 24, 10, BRANCO, "titulo")
             self.escrever(self.data_extenso(agora), esquerda.x + 36, esquerda.y + 134, 3, (220, 224, 236))
             self.bloco_clima(pygame.Rect(esquerda.x + 30, esquerda.y + 196, esquerda.w - 60, 300), agora, previsao=6)
@@ -380,6 +487,8 @@ class App:
             y = self.cartao_proximo(pygame.Rect(direita.x, direita.y, direita.w, 92), agora) + 14
             self.blocos_contadores(pygame.Rect(direita.x, y, direita.w, 260), agora, 2)
             self.linha_status(pygame.Rect(direita.x, y + 276, direita.w, 56))
+            monitor.desenhar(self.tela, pygame.Rect(direita.x, y + 344, direita.w, 60), self.monitor.medidas, self.tema, compacto=True)
+            self.botao(pygame.Rect(esquerda.x + 30, c.bottom - 64, 260, 42), "Abrir widget · F8", self.tema["destaque"], self.alternar_widget)
         if self.demo:
             dica = "DEMO · F1 bom dia · F2 18h · F6 clima · F7 +3h · setas trocam de aba"
             self.centralizado(font.cortar(dica, c.w - 20, 1), c.centerx, c.bottom - 22, 1, BRANCO)
@@ -391,7 +500,8 @@ class App:
             self.escrever("clima da demonstração (F6 troca)", r.x + 98, r.y + 66, 1, CINZA)
             return
         if not self.clima:
-            self.escrever("buscando o clima…", r.x, r.y + 20, 2, CINZA)
+            configurado = self.cfg["clima"].get("local") or self.cfg["clima"].get("lat") is not None
+            self.escrever("buscando o clima…" if configurado else "Escolha seu local nas Configurações", r.x, r.y + 20, 2, CINZA)
             return
         cl = self.clima
         self.tela.blit(icons.clima(cl.codigo, self.noite(agora), 80), (r.x, r.y))
@@ -414,7 +524,7 @@ class App:
             self.centralizado(f"{prob}%", cx, y + 92, 1, AZUL if prob >= 30 else CINZA, sombra=None)
 
     def cartao_proximo(self, r, agora):
-        painel(self.tela, r, 190)
+        self.painel(r, 190)
         prox = self.proximo_evento(agora)
         self.tela.blit(icons.item("evento", 36), (r.x + 16, r.y + 16))
         self.escrever("Próximo compromisso", r.x + 64, r.y + 12, 1, CINZA, sombra=None)
@@ -439,16 +549,19 @@ class App:
         mouse = tela.mouse_pos()
         for i, (rot, n, cor, destino) in enumerate(dados):
             b = pygame.Rect(r.x + (i % colunas) * (w + 14), r.y + (i // colunas) * (h + 14), w, h)
-            painel(self.tela, b, 215 if b.collidepoint(mouse) else 185)
+            self.painel(b, 215 if b.collidepoint(mouse) else 185)
             pygame.draw.rect(self.tela, cor, (b.x, b.y, 6, b.h))
             self.escrever(str(n), b.x + 24, b.y + 14, 6, cor if n else CINZA, "titulo", sombra=None)
             self.escrever(font.cortar(rot, b.w - 40, 2), b.x + 24, b.bottom - 36, 2, BRANCO, sombra=None)
             self.alvos.append((b, lambda d=destino: self.ir(d)))
 
     def linha_status(self, r):
+        self.painel(r.inflate(8, 8), 220)
         n = self.cfg["notificacoes"]
         canais = [("Discord", n["discord"] and bool(os.getenv("DISCORD_WEBHOOK_URL"))),
                   ("Celular", n["celular"] and bool(os.getenv("NTFY_TOPIC")))]
+        if sys.platform.startswith("linux"):
+            canais.append(("Linux", self.motor.notificador.desktop))
         x = r.x + 4
         for nome, ligado in canais:
             pygame.draw.rect(self.tela, VERDE if ligado else (90, 94, 110), (x, r.y + 8, 10, 10))
@@ -573,7 +686,7 @@ class App:
         x = area.x + 16
         if not self.resumos_email:
             y = self.paragrafo("Os e-mails aparecem aqui depois que você conecta uma conta Gmail "
-                               "(Configurações > Chaves de API > Fazer login).", x, y + 6, area.w - 32, 2, CINZA)
+                               "(Configurações > Conexões > Gmail + Agenda).", x, y + 6, area.w - 32, 2, CINZA)
             self.botao(pygame.Rect(x, y + 14, 280, 44), "Abrir configurações", AMARELO, lambda: self.abrir_config(aba=5))
             return
         # uma "aba" por conta de e-mail (quebra linha se não couber)
@@ -658,7 +771,7 @@ class App:
     # ---------- barra de navegação ----------
     def desenhar_nav(self):
         r = self.r_nav
-        painel(self.tela, r, 235)
+        self.painel(r, 235)
         pygame.draw.line(self.tela, (60, 70, 100), (0, r.y), (r.right, r.y), 2)
         w = r.w / len(ABAS)
         vertical = self.orientacao == "vertical"
@@ -670,9 +783,9 @@ class App:
             b = pygame.Rect(int(r.x + i * w), r.y + 2, int(w), r.h - 2)
             ativa = chave == self.pagina
             if ativa or b.collidepoint(mouse):
-                pygame.draw.rect(self.tela, (34, 42, 66) if ativa else (26, 30, 48), b)
+                pygame.draw.rect(self.tela, self.tema["ativo"], b)
             if ativa:
-                pygame.draw.rect(self.tela, AZUL, (b.x + 10, b.y, b.w - 20, 4))
+                pygame.draw.rect(self.tela, self.tema["destaque"], (b.x + 10, b.y, b.w - 20, 4))
             tam = 64 if vertical else 48
             self.tela.blit(icons.item(icone, tam), (b.centerx - tam // 2, b.y + (4 if vertical else 0)))
             cor = BRANCO if ativa else CINZA
@@ -695,7 +808,7 @@ class App:
         h = len(linhas) * font.altura(1) + 14
         x = max(10, min(mx - w - 12, lw - w - 10))
         y = my + 14
-        painel(self.tela, pygame.Rect(x, y, w, h), 240, (120, 130, 160))
+        self.painel(pygame.Rect(x, y, w, h), 240, (120, 130, 160))
         for i, linha in enumerate(linhas):
             self.escrever(linha, x + 10, y + 7 + i * font.altura(1), 1, BRANCO, sombra=None)
 
@@ -712,6 +825,8 @@ class App:
             self.config_tela.desenhar(baixa)       # Configurações têm a própria tela
             if not self.config_tela.aberta:        # clicou em Salvar ou Cancelar
                 self.config_tela = None
+        elif self.widget:
+            self.pagina_widget(agora)
         else:
             if self.pagina != "inicio":
                 self.desenhar_topo(agora)
@@ -728,12 +843,32 @@ class App:
             t.draw(alvo, i)
         self.efeitos = [e for e in self.efeitos if e.vivo]
         self.toasts = [t for t in self.toasts if t.vivo]
-        tela.VIEW.apresentar(alvo, self.janela)
+        tela.VIEW.apresentar(alvo, self.janela, suavizar=self.config_tela is not None)
 
     def rodar(self):
         pygame.key.start_text_input()
+        widgets_indisponiveis = False
+        def solicitar(aba=None):
+            try:
+                janela = pygame.Window.from_display_module()
+                janela.restore()
+                janela.focus()
+            except pygame.error:
+                pass
+            if aba == "sair":
+                self.proximo_modo, self.rodando = None, False
+            elif isinstance(aba, int):
+                self.abrir_config(aba=aba)
         while self.rodando:
-            dt = self.relogio.tick(30) / 1000
+            if self.widget_nativo and not widgets_indisponiveis:
+                from . import widget_area
+                try:
+                    widget_area.sincronizar(self.cfg, self.motor, solicitar)
+                    widget_area.bombear()
+                except config.ConfigError as exc:
+                    self.toasts.append(Toast("Widgets indisponíveis", str(exc), AMARELO))
+                    widgets_indisponiveis = True
+            dt = self.relogio.tick(10 if self.widget else 30) / 1000
             for ev in pygame.event.get():
                 if ev.type in (pygame.VIDEORESIZE, pygame.WINDOWSIZECHANGED):
                     self.redimensionou()
@@ -742,4 +877,6 @@ class App:
             self.receber()
             self.quadro(dt)
             pygame.display.flip()
-        self.motor.encerrar()
+        if self.config_tela:
+            self.config_tela.guardar_rascunho(forcar=True)
+        self.monitor.parar.set()

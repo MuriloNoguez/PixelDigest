@@ -18,7 +18,14 @@ from . import config
 
 
 def preparar_log():
-    config.DATA.mkdir(exist_ok=True)
+    config.DATA.mkdir(parents=True, exist_ok=True)
+    arquivo_log = config.DATA / "pixeldigest.log"
+    arquivo_log.touch(exist_ok=True)
+    if os.name == "posix":
+        arquivo_log.chmod(0o600)
+    # O INFO do httpx inclui a URL completa, que pode conter um webhook secreto.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s",
         handlers=[logging.FileHandler(config.DATA / "pixeldigest.log", encoding="utf-8"),
@@ -72,7 +79,7 @@ def cmd_testar(cfg):
     from .notify import Notificador
     n = Notificador(cfg)
     if not n.ativo():
-        print("Configure DISCORD_WEBHOOK_URL e/ou NTFY_TOPIC no .env primeiro.")
+        print("Ative as notificações locais (notify-send) ou configure Discord/celular nas Configurações.")
         return
     print(n.enviar("🧪 Teste do PixelDigest", "Se você está lendo isso, as notificações funcionam!", "#ffcc4d", tags=["tada"]))
 
@@ -110,7 +117,7 @@ def screenshot(cfg, args):
     from .ui import effects
     from .ui.app import App
     pygame.init()
-    tamanho = tuple(map(int, (args.tamanho or "1280x720").lower().split("x")))
+    tamanho = tuple(map(int, (args.tamanho or ("420x520" if cfg["tela"].get("widget") else "1280x720")).lower().split("x")))
     tela = pygame.display.set_mode(tamanho)
     cfg["tela"]["orientacao"] = "automatica"          # a forma da imagem decide o layout
     motor = Motor(cfg)
@@ -119,7 +126,7 @@ def screenshot(cfg, args):
     motor.atualizar_resumo(avisar_urgentes=False)
     app = App(cfg, motor, tela)
     import time as _t
-    _t.sleep(1.5)                    # deixa o resumo dos e-mails (em segundo plano) terminar
+    _t.sleep(2.2)                    # aguarda e-mails em segundo plano e a primeira leitura válida de CPU
     app.receber()
     app.preset = args.clima
     app.cena.definir_clima(preset=args.clima)
@@ -148,14 +155,20 @@ def screenshot(cfg, args):
     for _ in range(quadros):
         app.quadro(1 / 30)
     pygame.image.save(tela, args.shot)
+    app.monitor.parar.set()
+    pygame.quit()
     print("imagem salva em", args.shot)
 
 
 def main():
+    os.environ.setdefault("SDL_VIDEO_WAYLAND_WMCLASS", "pixeldigest")
+    os.environ.setdefault("SDL_VIDEO_X11_WMCLASS", "pixeldigest")
     p = argparse.ArgumentParser(prog="pixeldigest", description="Resumo diário animado em pixel art")
-    p.add_argument("comando", nargs="?", choices=["login", "testar", "resumo"], help="ação avulsa")
+    p.add_argument("comando", nargs="?", choices=["login", "testar", "resumo", "instalar-desktop", "remover-desktop"], help="ação avulsa")
     p.add_argument("--demo", action="store_true", help="usa dados de exemplo (sem contas reais)")
     p.add_argument("--headless", action="store_true", help="roda sem tela")
+    p.add_argument("--widget", action="store_true", help="abre como janela compacta movível (F8 alterna)")
+    p.add_argument("--tema", choices=["original", "floresta", "ameixa"], help="paleta dos painéis e do widget")
     p.add_argument("--config", help="caminho do config.yaml")
     p.add_argument("--shot", help="salva uma imagem da tela e sai")
     p.add_argument("--clima", default=None, help="sol, nublado, chuva ou tempestade (com --shot)")
@@ -164,14 +177,52 @@ def main():
     p.add_argument("--aba", type=int, default=None, help="número da aba das Configurações (com --shot)")
     p.add_argument("--tamanho", default=None, help="LxA da imagem, ex.: 720x1280 (com --shot)")
     p.add_argument("--pagina", default=None, help="inicio, resumo, emails ou agenda (com --shot)")
+    p.add_argument("--diagnostico", action="store_true", help="exibe diagnóstico local sem consultar suas contas")
+    p.add_argument("--importar-dados", metavar="PASTA", help="copia dados da pasta antiga para um perfil vazio, preservando a origem")
+    p.add_argument("--version", action="version", version="PixelDigest 0.2.0")
     args = p.parse_args()
+    if args.diagnostico:
+        import json
+        from .diagnostico import coletar
+        print(json.dumps(coletar(),ensure_ascii=False))
+        return
+    if args.importar_dados:
+        from .importar_dados import importar
+        try:
+            print(importar(args.importar_dados))
+        except (config.ConfigError, OSError, ValueError) as exc:
+            p.error(str(exc))
+        return
+    if args.config:
+        config.ARQ_CONFIG = config.Path(args.config).expanduser().resolve()
+    if args.widget and args.headless:
+        p.error("--widget e --headless são modos diferentes; escolha um deles.")
+
+    if args.comando in {"instalar-desktop", "remover-desktop"}:
+        from . import desktop
+        if not sys.platform.startswith("linux"):
+            p.error("Este comando é exclusivo do Linux.")
+        if args.comando == "instalar-desktop":
+            print("Lançador instalado em", desktop.instalar())
+            print("Ative o início automático em Configurações > Início.")
+        else:
+            desktop.atalho().unlink(missing_ok=True)
+            desktop.definir_inicio_automatico(False)
+            print("Lançador e início automático removidos. Seus dados foram preservados.")
+        return
 
     preparar_log()
+    config.inicializar_env()
     try:
         cfg = config.carregar(args.config, demo=args.demo)
     except config.ConfigError as exc:
         print("Erro na configuração:", exc)
         sys.exit(1)
+
+    if args.widget:
+        cfg["tela"]["widget"] = True
+    if args.tema:
+        cfg["tela"]["tema"] = args.tema
 
     if args.comando == "login":
         return cmd_login(cfg)
@@ -184,6 +235,8 @@ def main():
     if ja_esta_aberto():
         return avisar_ja_aberto()
     if args.headless:
+        if config.precisa_configurar(cfg):
+            p.error("Abra o PixelDigest sem --headless para concluir a configuração inicial.")
         return headless(cfg)
 
     import pygame
@@ -191,12 +244,49 @@ def main():
     from .ui.app import App
     pygame.init()
     motor = Motor(cfg)
-    motor.start()
-    app = App(cfg, motor, demo_forcado=args.demo)          # a janela segue Configurações > Tela
-    if not config.existe() and not args.demo:
-        app.abrir_config(primeira_vez=True)      # primeira vez: abre direto nas Configurações
-    app.rodar()
-    pygame.quit()
+    primeira_vez = config.precisa_configurar(cfg)
+    if not primeira_vez:
+        motor.start()
+    app = None
+    abrir_aba = None
+    try:
+        while True:
+            erro_widget = ""
+            if not primeira_vez and cfg["tela"].get("widget") :
+                from .ui import widget_area
+                try:
+                    abrir_painel, abrir_aba = widget_area.rodar(cfg, motor, demo_forcado=args.demo)
+                    if not abrir_painel:
+                        break
+                except config.ConfigError as exc:
+                    erro_widget = str(exc)
+                    cfg["tela"]["manter_ativo"] = False
+                cfg["tela"]["widget"] = False
+            app = App(cfg, motor, demo_forcado=args.demo, widget_nativo=True)
+            if primeira_vez or (not cfg["demo"] and config.carregar_rascunho()):
+                app.abrir_config(primeira_vez=primeira_vez)
+            elif abrir_aba is not None:
+                app.abrir_config(aba=abrir_aba)
+            if erro_widget:
+                from .ui.effects import Toast
+                app.toasts.append(Toast("Widget indisponível", erro_widget, (255, 205, 80)))
+                print(erro_widget)
+            app.rodar()
+            motor, cfg = app.motor, app.cfg
+            if app.proximo_modo is not True:
+                break
+            cfg["tela"]["widget"] = True
+            primeira_vez = config.precisa_configurar(cfg)
+            pygame.display.quit()
+            pygame.display.init()
+    finally:
+        from .ui import widget_area
+        widget_area.encerrar()
+        motor.encerrar()
+        if app:
+            app.motor.encerrar()
+            app.monitor.parar.set()
+        pygame.quit()
 
 
 if __name__ == "__main__":

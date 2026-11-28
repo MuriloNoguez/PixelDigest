@@ -173,6 +173,7 @@ def test_fonte_com_erro_nao_derruba_o_resumo():
 
 
 def test_notifica_discord_e_celular_ao_mesmo_tempo(cfg, monkeypatch, tmp_path):
+    cfg["notificacoes"]["desktop"] = False
     monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://discord.test/webhook")
     monkeypatch.setenv("NTFY_TOPIC", "meu-topico")
     monkeypatch.setattr("pixeldigest.notify.PENDENTES", tmp_path / "pendentes.json")
@@ -191,6 +192,7 @@ def test_notifica_discord_e_celular_ao_mesmo_tempo(cfg, monkeypatch, tmp_path):
 
 
 def test_notificacao_que_falha_fica_pendente(cfg, monkeypatch, tmp_path):
+    cfg["notificacoes"]["desktop"] = False
     monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://discord.test/webhook")
     monkeypatch.setenv("NTFY_TOPIC", "")
     pend = tmp_path / "pendentes.json"
@@ -219,7 +221,8 @@ def test_salvar_separa_segredos_do_yaml(monkeypatch, tmp_path):
     config.salvar(bruto, {"PD_ACME_SLACK_TOKEN": "xoxb-segredo-123"})
     yaml_txt = (tmp_path / "config.yaml").read_text(encoding="utf-8")
     assert "xoxb-segredo-123" not in yaml_txt and "PD_ACME_SLACK_TOKEN" in yaml_txt
-    assert "PD_ACME_SLACK_TOKEN=xoxb-segredo-123" in (tmp_path / ".env").read_text(encoding="utf-8")
+    from dotenv import dotenv_values
+    assert dotenv_values(tmp_path / ".env")["PD_ACME_SLACK_TOKEN"] == "xoxb-segredo-123"
     cfg = config.preparar(config.carregar_bruto())
     assert cfg["usuario"]["nome"] == "Felipe" and cfg["horarios"]["inicio_dia"] == time(7, 0)
 
@@ -258,9 +261,13 @@ def test_slack_pula_canal_apagado_e_dm_sem_permissao(cfg):
 
 def test_limpar_resumo_esconde_itens_e_lembra(monkeypatch, tmp_path):
     from pixeldigest import core
+    from pixeldigest.connectors.demo import DemoConector
     monkeypatch.setattr(core, "DATA", tmp_path)
     monkeypatch.setattr(digest, "DATA", tmp_path)
-    m = core.Motor(config.carregar(demo=True))
+    # Exercita a persistência do uso real, com uma fonte simulada e sem rede.
+    monkeypatch.setattr(core.connectors, "montar", lambda cfg: (
+        [DemoConector("Acme Ltda", {"tipo": "slack"}, cfg)], []))
+    m = core.Motor(config.carregar())
     m.atualizar_resumo(avisar_urgentes=False)
     total = len(m.resumo.itens)
     primeiro = m.resumo.itens[0].chave()
@@ -268,7 +275,7 @@ def test_limpar_resumo_esconde_itens_e_lembra(monkeypatch, tmp_path):
     assert len(m.resumo.itens) == total - 1
     m.limpar()                                    # botão "Limpar"
     assert m.resumo.itens == []
-    m2 = core.Motor(config.carregar(demo=True))   # abriu de novo: continua limpo
+    m2 = core.Motor(config.carregar())   # abriu de novo: continua limpo
     m2.atualizar_resumo(avisar_urgentes=False)
     assert m2.resumo.itens == []
 

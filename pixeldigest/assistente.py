@@ -26,18 +26,19 @@ def buscar_endereco(texto):
     if not texto:
         raise net.ApiError("Busca", "digite um endereço, bairro ou cidade")
     try:
+        from .localizacao import nominatim
         from .connectors.weather import lugar_curto
-        dados = net.get_json("OpenStreetMap", "https://nominatim.openstreetmap.org/search", headers=UA, params={
-            "q": texto, "format": "jsonv2", "limit": 5, "accept-language": "pt-BR", "addressdetails": 1})
+        dados = nominatim("search", q=texto, format="jsonv2", limit=5, **{"accept-language": "pt-BR", "addressdetails": 1})
         achados = [{"local": d["display_name"], "cidade": lugar_curto(d.get("address", {})),
-                    "lat": round(float(d["lat"]), 4), "lon": round(float(d["lon"]), 4)} for d in dados]
+                    "lat": round(float(d["lat"]), 5), "lon": round(float(d["lon"]), 5),
+                    "origem": "endereco", "precisao": "ponto no mapa" if d.get("type") not in {"city", "town", "village", "administrative"} else "cidade"} for d in dados]
     except net.ApiError:
         achados = []
     if not achados:
         dados = net.get_json("Open-Meteo", "https://geocoding-api.open-meteo.com/v1/search",
                              params={"name": texto, "count": 5, "language": "pt", "format": "json"})
         achados = [{"local": ", ".join(x for x in (r.get("name"), r.get("admin1"), r.get("country")) if x),
-                    "lat": r["latitude"], "lon": r["longitude"], "fuso": r.get("timezone")}
+                    "lat": r["latitude"], "lon": r["longitude"], "fuso": r.get("timezone"), "precisao": "cidade"}
                    for r in dados.get("results") or []]
     if not achados:
         raise net.ApiError("Busca", f"não achei '{texto}'. Tente só o bairro e a cidade")
@@ -51,7 +52,7 @@ def minha_localizacao():
         raise net.ApiError("Localização", d.get("message", "não deu para descobrir"))
     local = ", ".join(x for x in (d.get("city"), d.get("region"), d.get("country")) if x)
     return {"local": local, "cidade": d.get("city") or local, "lat": d["latitude"], "lon": d["longitude"],
-            "fuso": (d.get("timezone") or {}).get("id")}
+            "fuso": (d.get("timezone") or {}).get("id"), "origem": "ip", "precisao": "cidade"}
 
 
 def fuso_do_local(lat, lon):
@@ -164,7 +165,7 @@ def _atalho_inicializar():
 
 
 def inicia_com_windows():
-    return sys.platform == "win32" and _atalho_inicializar().exists()
+    return sys.platform == "win32" and (_atalho_inicializar().exists() or _atalho_inicializar().with_suffix(".lnk").exists())
 
 
 def definir_inicio_com_windows(ligar):
@@ -174,9 +175,35 @@ def definir_inicio_com_windows(ligar):
     atalho = _atalho_inicializar()
     if not ligar:
         atalho.unlink(missing_ok=True)
+        atalho.with_suffix(".lnk").unlink(missing_ok=True)
         return
-    pythonw = Path(sys.executable).with_name("pythonw.exe")
+    atalho.with_suffix(".lnk").unlink(missing_ok=True)
+    from .paths import comando_app
+    import subprocess
+    comando = comando_app()
+    if not getattr(sys, "frozen", False):
+        pythonw = Path(sys.executable).with_name("pythonw.exe")
+        if pythonw.exists():
+            comando[0] = str(pythonw)
+    # O executável congelado não recebe "-m pixeldigest" e não depende de pythonw.
+    linha = subprocess.list2cmdline(comando).replace('"', '""')
+    pasta = str(Path.home() if getattr(sys, "frozen", False) else ROOT).replace('"', '""')
+    atalho.parent.mkdir(parents=True, exist_ok=True)
     atalho.write_text(
         'Set s = CreateObject("WScript.Shell")\r\n'
-        f's.CurrentDirectory = "{ROOT}"\r\n'
-        f's.Run """{pythonw}"" -m pixeldigest", 0, False\r\n', encoding="utf-8")
+        f's.CurrentDirectory = "{pasta}"\r\n'
+        f's.Run "{linha}", 0, False\r\n', encoding="utf-8")
+
+
+def inicia_com_sistema():
+    if sys.platform.startswith("linux"):
+        from .desktop import inicio_automatico
+        return inicio_automatico()
+    return inicia_com_windows()
+
+
+def definir_inicio_com_sistema(ligar):
+    if sys.platform.startswith("linux"):
+        from .desktop import definir_inicio_automatico
+        return definir_inicio_automatico(ligar)
+    return definir_inicio_com_windows(ligar)

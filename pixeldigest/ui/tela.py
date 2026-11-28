@@ -57,7 +57,7 @@ class Viewport:
         x, y = pos
         return int((x - self.ox) / self.escala), int((y - self.oy) / self.escala)
 
-    def apresentar(self, superficie, janela):
+    def apresentar(self, superficie, janela, suavizar=False):
         """Copia a tela lógica para a janela, na escala certa."""
         self.ajustar(superficie.get_size(), janela.get_size())
         if self.escala == 1 and self.ox == 0 and self.oy == 0:
@@ -65,15 +65,17 @@ class Viewport:
             return
         janela.fill((0, 0, 0))
         w, h = int(superficie.get_width() * self.escala), int(superficie.get_height() * self.escala)
-        janela.blit(pygame.transform.scale(superficie, (w, h)), (self.ox, self.oy))
+        transformar = pygame.transform.smoothscale if suavizar else pygame.transform.scale
+        janela.blit(transformar(superficie, (w, h)), (self.ox, self.oy))
 
 
 VIEW = Viewport()
+MOUSE_EXTERNO = None  # eventos do host nativo GTK do widget
 
 
 def mouse_pos():
     """Posição do mouse na tela lógica."""
-    return VIEW.para_logico(pygame.mouse.get_pos())
+    return VIEW.para_logico(MOUSE_EXTERNO if MOUSE_EXTERNO is not None else pygame.mouse.get_pos())
 
 
 def converter(ev):

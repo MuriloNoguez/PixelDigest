@@ -19,7 +19,7 @@ AZUL = (90, 170, 255)
 VERDE = (90, 200, 110)
 VERMELHO = (255, 95, 95)
 AMARELO = (255, 205, 80)
-CINZA = (150, 156, 178)
+CINZA = (177, 188, 207)
 BRANCO = (240, 242, 248)
 FUNDO_CAMPO = (18, 22, 38)
 PALETA = ["#3fa7ff", "#7ad67a", "#ff9f43", "#ff6b81", "#a78bfa", "#2dd4bf", "#facc15", "#f472b6"]
@@ -50,7 +50,8 @@ class Form:
         self.apagar = 0
         self.colar = None
         self.tab = False
-        self.campos = []            # ordem dos campos (para o Tab pular para o próximo)
+        self.campos = []
+        self.selecao = None            # ordem dos campos (para o Tab pular para o próximo)
         self.mostrar = set()        # campos secretos que o usuário pediu para ver
         self.rolagem = 0
         self.area = pygame.Rect(0, 0, *tela.get_size())
@@ -70,6 +71,8 @@ class Form:
         elif ev.type == pygame.KEYDOWN and self.foco:
             if ev.key == pygame.K_BACKSPACE:
                 self.apagar += 1
+            elif ev.key == pygame.K_a and ev.mod & pygame.KMOD_CTRL:
+                self.selecao = self.foco
             elif ev.key == pygame.K_v and ev.mod & pygame.KMOD_CTRL:
                 self.colar = area_de_transferencia()
             elif ev.key == pygame.K_TAB:
@@ -133,23 +136,24 @@ class Form:
         """Texto quebrado em linhas que cabem na largura. Devolve o y logo abaixo."""
         for linha in font.wrap(texto, largura, escala):
             self.texto(x, y, linha, cor, escala)
-            y += font.altura(escala)
+            y += font.entrelinha(escala)
         return y
 
     def secao(self, x, y, titulo, largura):
         """Título de seção (fonte de fliperama) com uma linha embaixo."""
-        self.texto(x, y, titulo.upper(), AZUL, 3, "titulo")
+        self.texto(x, y, titulo, BRANCO, 3, "rotulo")
         pygame.draw.line(self.tela, (50, 60, 90), (x, y + 30 - self.desloc), (x + largura, y + 30 - self.desloc), 2)
         return y + 42
 
     # ---------- componentes ----------
     def botao(self, id_, x, y, w, rotulo, cor=AZUL, h=34, ativo=True):
-        w = max(w, font.largura(rotulo) + 28)      # nunca corta o texto
         rect = self.r(x, y, w, h)
         cheio = self.sobre(rect) and ativo
         pygame.draw.rect(self.tela, cor if cheio else tuple(c // 3 for c in cor), rect)
         pygame.draw.rect(self.tela, cor if ativo else CINZA, rect, 2)
-        self.texto_no_meio(rect, rotulo, (10, 12, 20) if cheio else BRANCO)
+        texto = font.cortar(rotulo, max(1, w - 16), 2, "rotulo")
+        surf = font.render(texto, 2, (10, 12, 20) if cheio else BRANCO, familia="rotulo")
+        self.tela.blit(surf, (rect.centerx - surf.get_width() // 2, rect.centery - surf.get_height() // 2))
         return ativo and self.clicou(rect)
 
     def campo(self, id_, x, y, w, valor, secreto=False, dica=""):
@@ -160,18 +164,22 @@ class Form:
         rect = self.r(x, y, larg_campo, 34)
         if self.clicou(rect):
             self.foco = id_
+            self.selecao = None
             self._clicou_campo = True
         focado = self.foco == id_
         if focado:
+            if self.selecao == id_ and (self.apagar or self.digitado or self.colar):
+                valor = ""
+                self.selecao = None
             if self.apagar:
                 valor = valor[:-self.apagar] if self.apagar <= len(valor) else ""
             valor += self.digitado + (self.colar or "").strip()
         pygame.draw.rect(self.tela, FUNDO_CAMPO, rect)
         pygame.draw.rect(self.tela, AZUL if focado else (70, 76, 100), rect, 2)
         if not valor and not focado:
-            mostrado, cor = dica, (90, 96, 120)
+            mostrado, cor = dica, (162, 175, 196)
         elif secreto and id_ not in self.mostrar:
-            mostrado, cor = ("•" * min(12, max(0, len(valor) - 4)) + valor[-4:]) if valor else "", BRANCO
+            mostrado, cor = ("•" * min(20, len(valor))) if valor else "", BRANCO
         else:
             mostrado, cor = valor, BRANCO
         cabe = larg_campo - 24
@@ -179,6 +187,8 @@ class Form:
         mostrado = font.cauda(mostrado, cabe) if focado else font.cortar(mostrado, cabe)
         t = font.render(mostrado, 2, cor)
         ty = rect.centery - t.get_height() // 2
+        if focado and self.selecao == id_:
+            pygame.draw.rect(self.tela, (45, 74, 112), (rect.x + 8, ty, t.get_width() + 4, t.get_height()))
         self.tela.blit(t, (rect.x + 10, ty))
         if focado and pygame.time.get_ticks() // 450 % 2:      # cursor piscando
             pygame.draw.rect(self.tela, AZUL, (rect.x + 12 + t.get_width(), rect.y + 7, 3, rect.h - 14))

@@ -91,6 +91,10 @@ class Cena:
         self.raio = None
         self.luz_janelas = 0.0
         self.janelas_forcadas = 0.0           # animação das 18h acende tudo
+        self.ambiente = "urbano"
+        natureza = random.Random(semente + 100)
+        self.arvores = [(x, natureza.randint(24, max(28, int(altura * 0.45))), natureza.random())
+                        for x in range(-8, largura + 18, 12)]
         self._sprites = {}                    # nuvens já desenhadas (por forma, tamanho e cor)
         self._camadas = {}                    # superfícies transparentes reaproveitadas
         self._gerar_cidade()
@@ -376,6 +380,36 @@ class Cena:
                     for k in range(x + 3, x + w - 3, 6):
                         self.surf.fill(brilho, (k, CHAO + 3 + (k % 3), 2, 4 + (k % 4)))
 
+    def _natureza(self, luz):
+        verde = mix((14, 30, 30), (62, 118, 64), luz)
+        fundo = mix((10, 24, 28), (37, 82, 65), luz)
+        horizonte = self.CHAO - (24 if self.ambiente == "campo" else 42)
+        pontos = [(0, self.H), (0, horizonte)]
+        pontos += [(x, horizonte - int(9 * math.sin(x / 31))) for x in range(0, self.W + 16, 8)]
+        pontos.append((self.W, self.H))
+        pygame.draw.polygon(self.surf, fundo, pontos)
+        pygame.draw.rect(self.surf, verde, (0, self.CHAO, self.W, self.H - self.CHAO))
+        for i, (x, h, variacao) in enumerate(self.arvores):
+            if self.ambiente == "campo" and i % 6:
+                continue
+            base = self.CHAO + int(variacao * 8)
+            h = max(38, h)
+            topo = base - h
+            copa = mix(fundo, verde, 0.3 + variacao * 0.5)
+            pygame.draw.rect(self.surf, mix((24, 21, 28), (81, 62, 43), luz), (x - 1, base - h, 3, h))
+            if self.ambiente == "floresta":
+                y1, y2, y3 = topo + h // 3, topo + 2 * h // 3, base - 8
+                pontos = [(x, topo), (x - 7, y1), (x - 4, y1), (x - 11, y2), (x - 7, y2),
+                          (x - 15, y3), (x + 15, y3), (x + 7, y2), (x + 11, y2), (x + 4, y1), (x + 7, y1)]
+                pygame.draw.polygon(self.surf, copa, pontos)
+                pygame.draw.polygon(self.surf, mix(copa, (6, 22, 25), 0.22),
+                                    [(x, topo), (x + 7, y1), (x + 4, y1), (x + 11, y2), (x + 7, y2), (x + 15, y3), (x, y3)])
+            else:
+                for dx, dy, raio in [(-6, 5, 9), (6, 5, 8), (0, -2, 9), (0, 12, 8)]:
+                    pygame.draw.circle(self.surf, copa, (x + dx, topo + dy), raio)
+        for x in range(0, self.W, 7):
+            pygame.draw.line(self.surf, fundo, (x, self.CHAO + 14), (x + 2, self.CHAO + 10))
+
     def _chuva(self):
         claro, escuro = (178, 196, 236), (118, 136, 186)
         vx = self.vis["vento"] * 1.3
@@ -407,7 +441,10 @@ class Cena:
         self._nuvens(luz)
         if self.flash > 0.55 and self.raio:
             self._raio(self.raio, (150, 170, 255), (255, 255, 240))
-        self._cidade(luz)
+        if self.ambiente in {"floresta", "campo"}:
+            self._natureza(luz)
+        else:
+            self._cidade(luz)
         self._neblina(luz)
         if self.escuro > 0.02:                    # escurece tudo conforme a chuva
             sombra = self._camada("escuro")

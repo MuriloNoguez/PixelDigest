@@ -8,7 +8,7 @@ import logging
 from datetime import datetime, timedelta
 
 from . import net
-from .config import DATA, ConfigError
+from .config import DATA, gravar_atomico, ConfigError
 from .models import ALTA, URGENTE, Digest, Item
 
 log = logging.getLogger(__name__)
@@ -17,8 +17,15 @@ ICONES = {"tarefa": "☑", "mensagem": "💬", "email": "✉", "evento": "📅"}
 
 def ordenar(itens):
     """Mais urgente primeiro; empate: o que acontece/vence antes."""
+    unicos, vistos = [], set()
+    for item in itens:
+        identidade = (item.empresa, item.fonte, item.tipo, item.id) if item.id else (
+            item.empresa, item.fonte, item.tipo, item.titulo, item.detalhe, item.quando, item.url)
+        if identidade not in vistos:
+            vistos.add(identidade)
+            unicos.append(item)
     longe = datetime.max.replace(tzinfo=None)
-    return sorted(itens, key=lambda i: (-i.prioridade, i.quando.replace(tzinfo=None) if i.quando else longe))
+    return sorted(unicos, key=lambda i: (-i.prioridade, i.quando.replace(tzinfo=None) if i.quando else longe))
 
 
 def coletar(conectores, clima=None):
@@ -93,7 +100,7 @@ def texto_fim(digest, nome):
 def salvar(digest):
     """Grava o resumo em data/digest-AAAA-MM-DD.json (o 'artefato' de cada dia)."""
     caminho = DATA / f"digest-{digest.gerado_em:%Y-%m-%d}.json"
-    caminho.write_text(json.dumps(digest.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+    gravar_atomico(caminho, json.dumps(digest.to_dict(), ensure_ascii=False, indent=2))
     return caminho
 
 
@@ -106,7 +113,7 @@ def carregar_hoje():
         for d in dados.get("itens", []):
             d["quando"] = datetime.fromisoformat(d["quando"]) if d.get("quando") else None
             itens.append(Item(**d))
-        return Digest(gerado_em=datetime.fromisoformat(dados["gerado_em"]), itens=itens, erros=dados.get("erros", []))
+        return Digest(gerado_em=datetime.fromisoformat(dados["gerado_em"]), itens=ordenar(itens), erros=dados.get("erros", []))
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -114,16 +121,24 @@ def carregar_hoje():
 class Vistos:
     """Lembra quais itens urgentes já foram avisados, para não repetir notificação."""
 
-    def __init__(self, arquivo=None):
+    def __init__(self, arquivo=None, persistir=True):
         self.arquivo = arquivo or DATA / "vistos.json"
+        self.persistir = persistir
+        self.chaves = set()
+        if not persistir:
+            return
         try:
             self.chaves = set(json.loads(self.arquivo.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             self.chaves = set()
 
     def novos(self, itens, prioridade_minima=URGENTE):
-        novos = [i for i in itens if i.prioridade >= prioridade_minima and i.chave() not in self.chaves]
+        novos = []
+        for item in itens:
+            if item.prioridade >= prioridade_minima and item.chave() not in self.chaves:
+                novos.append(item)
+                self.chaves.add(item.chave())
         if novos:
-            self.chaves.update(i.chave() for i in novos)
-            self.arquivo.write_text(json.dumps(sorted(self.chaves)[-2000:]), encoding="utf-8")
+            if self.persistir:
+                gravar_atomico(self.arquivo, json.dumps(sorted(self.chaves)[-2000:]))
         return novos

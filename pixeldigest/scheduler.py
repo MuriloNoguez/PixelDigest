@@ -23,10 +23,11 @@ def _ler_estado():
 
 
 class Diario:
-    def __init__(self, nome, hora, funcao, tolerancia_h=2):
+    def __init__(self, nome, hora, funcao, tolerancia_h=2, persistir=True):
         self.nome, self.hora, self.funcao = nome, hora, funcao
         self.tolerancia = timedelta(hours=tolerancia_h)
-        self.ultima = _ler_estado().get(nome)        # "2026-11-06"
+        self.persistir = persistir
+        self.ultima = _ler_estado().get(nome) if persistir else None
 
     def na_hora(self, agora):
         alvo = datetime.combine(agora.date(), self.hora, agora.tzinfo)
@@ -34,6 +35,8 @@ class Diario:
 
     def marcar(self, agora):
         self.ultima = agora.date().isoformat()
+        if not self.persistir:
+            return
         estado = _ler_estado()
         estado[self.nome] = self.ultima
         ESTADO.write_text(json.dumps(estado), encoding="utf-8")

@@ -10,12 +10,41 @@ clima:
   local: Avenida Paulista, São Paulo
   lat: -23.5614
   lon: -46.6559
+  ambiente: automatico  # automatico, urbano, floresta ou campo
+  ambiente_detectado: desconhecido  # estimativa do mapa, preenchida pelo app
+ia:
+  provedor: anthropic  # anthropic, omniroute ou nenhum
+  modelo: claude-opus-5-5
 horarios:
   inicio_dia: '07:00'
   fim_dia: '18:00'
+tela:
+  orientacao: automatica
+  resolucao: 1280x720
+  tela_cheia: false
+  widget: false
+  manter_ativo: false  # Linux: fechar painel passa para o widget; Ctrl+Q encerra
+  tema: original  # original (Cidade), floresta ou ameixa
 notificacoes:
+  desktop: true
   discord: true
   celular: true
+  silencio:
+    ativo: false
+    inicio: '22:00'
+    fim: '07:00'
+    permitir_urgentes: true
+lembretes:
+  antecedencia: 15  # 0 desativa; 5, 15 ou 30 minutos
+alertas_sistema:
+  ativo: true
+  cpu: 90
+  cpu_segundos: 300
+  disco: 90
+  bateria: 20
+widgets:
+  configurado: false  # A aba Widgets cria instâncias com IDs próprios
+  instancias: []
 empresas:
 - nome: Minha Empresa
   cor: '#3fa7ff'

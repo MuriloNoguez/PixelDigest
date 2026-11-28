@@ -202,3 +202,10 @@ def item(tipo, tamanho=20):
                   "casa": CASA, "engrenagem": ENGRENAGEM, "lista": LISTA}.get(tipo, TAREFA)
         _cache[chave] = desenhar([(sprite, 3, 3)], tamanho)
     return _cache[chave]
+
+
+def conexao(tipo, tamanho=40):
+    """Símbolos do app, sem depender de fontes de emoji ou rede."""
+    simbolo = {"gmail": "email", "slack": "mensagem", "clickup": "tarefa",
+               "ia": "engrenagem", "avisos": "evento"}.get(tipo, "engrenagem")
+    return item(simbolo, tamanho)

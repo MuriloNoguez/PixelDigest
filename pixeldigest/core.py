@@ -21,8 +21,12 @@ import queue
 import threading
 import time
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from . import connectors, digest, net, resumo_email
+from .alertas_email import AlertasEmail
+from .central import Central
+from .sistema import MonitorSistema, AlertasSistema
 from .config import DATA, ConfigError
 from .connectors import weather
 from .notify import Notificador
@@ -41,6 +45,8 @@ class Fonte:
         self.conector = conector
         self.intervalo = INTERVALOS.get(conector.tipo, 900)
         self.proxima = time.time() + self.intervalo
+        self.ultima_tentativa = None
+        self.ultimo_sucesso = None
         self.itens = None          # None = ainda não buscou
         self.erro = None
 
@@ -57,19 +63,27 @@ class Motor(threading.Thread):
         self.fontes = [Fonte(c) for c in self.conectores]
         self.cores = {e["nome"]: e.get("cor", "#5ab0ff") for e in cfg["empresas"]}
         self.notificador = Notificador(cfg)
-        self.vistos = digest.Vistos()
-        self.limpos = self._ler_limpos()      # itens que o usuário tirou do resumo
+        self.vistos = digest.Vistos(persistir=not cfg["demo"])
+        self.limpos = set() if cfg["demo"] else self._ler_limpos()
+        self.central = Central(cfg)
+        self.central.recuperar_entregas()
+        self.sistema = MonitorSistema()
+        self.alertas_sistema = AlertasSistema()
+        self._entrega_lock = threading.Lock()
+        self.alertas_email = AlertasEmail(persistir=not cfg["demo"])
         self.clima = None
         self.resumo = None
         self.resumos_email = {}               # conta -> resumo dos e-mails (IA)
 
         self.agenda = Agenda()
         h = cfg["horarios"]
-        self.agenda.adicionar(Diario("bom_dia", h["inicio_dia"], self.bom_dia))
-        self.agenda.adicionar(Diario("fim_do_dia", h["fim_dia"], self.fim_do_dia))
+        self.agenda.adicionar(Diario("bom_dia", h["inicio_dia"], self.bom_dia, persistir=not cfg["demo"]))
+        self.agenda.adicionar(Diario("fim_do_dia", h["fim_dia"], self.fim_do_dia, persistir=not cfg["demo"]))
         self.agenda.adicionar(Intervalo("clima", 30 * 60, self.atualizar_clima))
         self.agenda.adicionar(Intervalo("fontes", 30, self.conferir_fontes))
-        self.agenda.adicionar(Intervalo("pendentes", 5 * 60, self.notificador.reenviar_pendentes))
+        self.agenda.adicionar(Intervalo("avisos", 15, self.conferir_avisos))
+        if not cfg["demo"]:
+            self.agenda.adicionar(Intervalo("pendentes", 5 * 60, self.reenviar_pendentes))
 
     # ---------- itens tirados do resumo ----------
     @staticmethod
@@ -80,6 +94,8 @@ class Motor(threading.Thread):
             return set()
 
     def _salvar_limpos(self):
+        if self.cfg["demo"]:
+            return
         (DATA / "limpos.json").write_text(json.dumps(sorted(self.limpos)[-3000:]), encoding="utf-8")
 
     def limpar(self, chaves=None):
@@ -96,19 +112,58 @@ class Motor(threading.Thread):
         self.eventos.put((tipo, dados))
 
     def avisar(self, titulo, texto, cor="#5ab0ff", **kw):
-        """Notifica no Discord e no celular sem travar o motor."""
-        if self.notificador.ativo():
-            threading.Thread(target=self.notificador.enviar, args=(titulo, texto, cor),
-                             kwargs=kw, daemon=True).start()
+        """Registra primeiro; entrega respeita silêncio, adiamentos e canais ativos."""
+        if self.cfg["demo"]:
+            return
+        somente_historico = kw.pop("somente_historico", False) or not self.notificador.ativo()
+        id_ = self.central.registrar(titulo, texto, cor, somente_historico=somente_historico, **kw)
+        if id_:
+            self.entregar_avisos()
+
+    def entregar_avisos(self):
+        if self.cfg["demo"] or not self.notificador.ativo() or not self._entrega_lock.acquire(False):
+            return
+        def trabalho():
+            try:
+                self.central.entregar(self.notificador.enviar)
+            finally:
+                self._entrega_lock.release()
+        threading.Thread(target=trabalho, daemon=True, name="entrega-avisos").start()
+
+    def reenviar_pendentes(self):
+        if not self.central.silencio(time.time()):
+            self.notificador.reenviar_pendentes()
+
+    def conferir_avisos(self):
+        agora = datetime.now(ZoneInfo(self.cfg["usuario"]["fuso"]))
+        antecedencia = self.cfg.get("lembretes", {}).get("antecedencia", 15)
+        if antecedencia and self.resumo:
+            for item in self.resumo.itens:
+                if item.tipo == "evento" and item.quando:
+                    inicio = item.quando if item.quando.tzinfo else item.quando.replace(tzinfo=agora.tzinfo)
+                    falta = (inicio - agora).total_seconds()
+                    if 0 < falta <= antecedencia * 60:
+                        self.avisar("Compromisso em breve", f"{item.titulo} · em {max(1, int(falta / 60))} min",
+                                    chave=f"agenda:{item.empresa}:{item.chave()}:{item.quando.isoformat()}", url=item.url, expira_em=inicio.timestamp())
+        for tipo, titulo, texto in self.alertas_sistema.conferir(self.sistema.medidas, self.cfg.get("alertas_sistema", {}), time.time()):
+            self.avisar(titulo, texto, chave=f"sistema:{tipo}:{int(time.time() // 21600)}")
+        self.entregar_avisos()
 
     # ---------- fontes ----------
     def atualizar_fonte(self, fonte, forcar=False):
         """Busca uma fonte. Sem 'forcar', pergunta antes se há novidade. Devolve True se mudou algo."""
         c = fonte.conector
+        fonte.ultima_tentativa = datetime.now().astimezone()
         try:
             if not forcar and fonte.itens is not None and hasattr(c, "tem_novidade") and not c.tem_novidade():
-                return False
+                recuperou = bool(fonte.erro)
+                fonte.erro = None
+                fonte.ultimo_sucesso = datetime.now().astimezone()
+                return recuperou
             fonte.itens, fonte.erro = c.coletar(), None
+            fonte.ultimo_sucesso = datetime.now().astimezone()
+            if getattr(c, "avisos", None):
+                fonte.erro = f"{c.nome}: " + "; ".join(c.avisos)
         except (net.ApiError, ConfigError) as exc:
             fonte.erro = f"{c.nome}: {exc}"
             log.warning("fonte com erro: %s", fonte.erro)
@@ -117,8 +172,23 @@ class Motor(threading.Thread):
             log.exception("erro inesperado em %s", c.nome)
             fonte.erro = f"{c.nome}: erro inesperado ({exc})"
             return True
-        if c.tipo == "gmail" and c.opcoes.get("resumo_ia", True):
+        if c.tipo == "gmail" and not self.cfg["demo"] and getattr(c, "emails_ok", True):
+            novos = self.alertas_email.novos(c.conta, c.mensagens, c.opcoes.get("alertas"), c.opcoes.get("regras"))
+            for indice, m in enumerate(novos):
+                self.avisar("Novo alerta de e-mail", f"{m['de']}: {m['assunto']}",
+                            chave=f"email:{c.conta}:{m['id']}", somente_historico=indice >= 5,
+                            url=f"https://mail.google.com/mail/?authuser={c.email}#inbox/{m['id']}")
+                if indice < 3 and not self.central.silencio(time.time()):
+                    self.emitir("toast", titulo="Alerta de e-mail", texto=m["assunto"])
+            if len(novos) > 5:
+                self.avisar("Mais alertas de e-mail", f"Mais {len(novos) - 5} mensagens; abra o painel para conferir.")
+        if c.tipo == "gmail" and c.opcoes.get("resumo_ia", False):
             self.resumir_emails(c)
+        elif c.tipo == "gmail":
+            conta = c.email or c.empresa
+            self.resumos_email[conta] = {**resumo_email.simples(c.mensagens), "empresa": c.empresa,
+                                        "gerado": datetime.now().strftime("%H:%M")}
+            self.emitir("emails", resumos=dict(self.resumos_email))
         return True
 
     def montar_resumo(self, avisar_urgentes=True):
@@ -126,7 +196,8 @@ class Motor(threading.Thread):
         itens = [i for f in self.fontes for i in (f.itens or []) if i.chave() not in self.limpos]
         erros = self.erros_config + [f.erro for f in self.fontes if f.erro]
         self.resumo = digest.Digest(gerado_em=datetime.now(), itens=digest.ordenar(itens), clima=self.clima, erros=erros)
-        digest.salvar(self.resumo)
+        if not self.cfg["demo"]:
+            digest.salvar(self.resumo)
         self.emitir("resumo", resumo=self.resumo, cores=self.cores)
         if avisar_urgentes:
             novos = self.vistos.novos(self.resumo.itens)
@@ -158,11 +229,18 @@ class Motor(threading.Thread):
     def resumir_emails(self, conector):
         """Resumo com IA dos e-mails de uma conta, em segundo plano (a chamada demora alguns segundos)."""
         conta = conector.email or conector.empresa
-        mensagens = list(conector.mensagens)
+        mensagens = list(conector.mensagens[:10])
 
         def trabalho():
-            r = resumo_email.resumir(conta, mensagens, os.getenv("ANTHROPIC_API_KEY", "").strip(),
-                                     self.cfg["ia"]["modelo"])
+            ia = self.cfg["ia"]
+            provedor = ia.get("provedor", "anthropic")
+            if provedor == "omniroute" and not self.cfg["demo"]:
+                r = resumo_email.resumir(conta, mensagens, os.getenv("OMNIROUTE_API_KEY", "").strip(),
+                                         os.getenv("OMNIROUTE_MODEL", "").strip() or "auto",
+                                         provedor="omniroute", base_url=os.getenv("OMNIROUTE_BASE_URL", "").strip() or "http://localhost:20128/v1")
+            else:
+                chave = "" if self.cfg["demo"] or provedor == "nenhum" else os.getenv("ANTHROPIC_API_KEY", "").strip()
+                r = resumo_email.resumir(conta, mensagens, chave, ia["modelo"])
             r["empresa"] = conector.empresa
             self.resumos_email[conta] = r
             self.emitir("emails", resumos=dict(self.resumos_email))
@@ -170,6 +248,9 @@ class Motor(threading.Thread):
 
     # ---------- tarefas ----------
     def atualizar_clima(self):
+        local = self.cfg["clima"]
+        if not local.get("local") and (local.get("lat") is None or local.get("lon") is None):
+            return
         try:
             self.clima = weather.buscar(self.cfg["clima"], self.cfg["usuario"]["fuso"])
             self.emitir("clima", clima=self.clima)
@@ -210,10 +291,12 @@ class Motor(threading.Thread):
     def encerrar(self):
         """Para o motor (usado ao salvar novas configurações)."""
         self.parar.set()
+        self.sistema.parar.set()
 
     # ---------- laço principal ----------
     def run(self):
-        anterior = digest.carregar_hoje()          # mostra na hora o último resumo de hoje
+        self.sistema.start()
+        anterior = None if self.cfg["demo"] else digest.carregar_hoje()
         if anterior:
             anterior.itens = [i for i in anterior.itens if i.chave() not in self.limpos]
             self.resumo = anterior
@@ -221,7 +304,7 @@ class Motor(threading.Thread):
         self.atualizar_clima()
         self.atualizar_resumo(avisar_urgentes=False)   # a única busca completa (ao abrir)
         while not self.parar.is_set():
-            self.agenda.tick(datetime.now().astimezone())
+            self.agenda.tick(datetime.now(ZoneInfo(self.cfg["usuario"]["fuso"])))
             try:
                 tipo, dados = self.comandos.get(timeout=0.5)
             except queue.Empty:
