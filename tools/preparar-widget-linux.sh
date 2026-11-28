@@ -14,7 +14,9 @@ fi
 temporario="$(mktemp -d)"
 trap 'rm -rf -- "$temporario"' EXIT
 cd -- "$temporario"
-apt-get download libgtk-layer-shell0 gir1.2-gtklayershell-0.1 libnotify-bin
+apt-get download libgtk-layer-shell0 gir1.2-gtklayershell-0.1 libnotify-bin \
+  gir1.2-ayatanaappindicator3-0.1 libayatana-appindicator3-1 libayatana-indicator3-7 \
+  libayatana-ido3-0.4-0 gir1.2-dbusmenu-glib-0.4 libdbusmenu-glib4 libdbusmenu-gtk3-4
 mkdir -p -- "$projeto/.venv/native"
 for pacote in ./*.deb; do
   dpkg-deb -x "$pacote" "$projeto/.venv/native"

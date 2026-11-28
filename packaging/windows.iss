@@ -1,4 +1,4 @@
-#define AppVersion "0.2.0"
+#define AppVersion "0.3.0"
 [Setup]
 AppId={{A9DA5C22-9973-4D88-B948-641529712766}
 AppName=PixelDigest

@@ -10,7 +10,8 @@ import subprocess
 import sys
 
 ROOT=Path(__file__).resolve().parents[1]
-VERSION='0.2.0'
+import runpy
+VERSION=runpy.run_path(str(ROOT/'pixeldigest/version.py'))['__version__']
 PLATAFORMA='windows' if sys.platform=='win32' else 'linux'
 BUNDLE_ROOT=ROOT/'dist/bundle'/PLATAFORMA
 BUNDLE=BUNDLE_ROOT/'PixelDigest'
@@ -72,7 +73,7 @@ Section: utils
 Priority: optional
 Architecture: {arquitetura}
 Maintainer: PixelDigest
-Depends: libc6 (>= 2.39), libgtk-3-0t64, libgtk-layer-shell0, libnotify-bin
+Depends: libc6 (>= 2.39), libgtk-3-0t64, libgtk-layer-shell0, libnotify-bin, libayatana-appindicator3-1
 Description: Painel pessoal e widgets para a area de trabalho
  Calendario, alertas e metricas locais. Requer sessao grafica.
 ''')
@@ -113,7 +114,7 @@ def appimage(ferramenta):
 
 
 def checksums():
-    arquivos=[p for p in (ROOT/'dist').iterdir() if p.is_file() and p.name!='SHA256SUMS']
+    arquivos=[p for p in (ROOT/'dist').iterdir() if p.is_file() and VERSION in p.name and p.name!='SHA256SUMS']
     (ROOT/'dist/SHA256SUMS').write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in sorted(arquivos)))
 
 

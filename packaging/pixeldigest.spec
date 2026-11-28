@@ -28,12 +28,24 @@ if linux:
                 alvo.symlink_to(origem,target_is_directory=origem.is_dir())
     pathex.append(str(bindings))
 hidden = ['gi.repository.Gtk', 'gi.repository.Gdk', 'gi.repository.GdkPixbuf',
-          'gi.repository.GLib', 'gi.repository.GIRepository', 'gi.repository.GtkLayerShell'] if linux else []
+          'gi.repository.GLib', 'gi.repository.GIRepository', 'gi.repository.GtkLayerShell','gi.repository.AyatanaAppIndicator3'] if linux else ['pystray._win32']
+# Licenças públicas das dependências da bandeja e das imagens.
+from importlib.metadata import distribution
+licencas=[]
+for pacote in ('pystray','Pillow'):
+    dist=distribution(pacote)
+    for entrada in dist.files or []:
+        nome=entrada.name.upper()
+        if nome.startswith(('LICENSE','COPYING','NOTICE')) and '..' not in entrada.parts:
+            arquivo=dist.locate_file(entrada)
+            if arquivo.is_file():
+                destino='licenses/'+pacote+'/'+('/'.join(entrada.parts[-2:-1]) if len(entrada.parts)>1 else '')
+                licencas.append((str(arquivo),destino))
 a = Analysis(
     [str(ROOT/'packaging/entry.py')], pathex=pathex,
     binaries=[], datas=[(str(ROOT/'pixeldigest/ui/fontes'), 'pixeldigest/ui/fontes'),
                         (str(ROOT/'.env.example'), '.'),
-                        (str(ROOT/'packaging/assets/pixeldigest.png'), '.')],
+                        (str(ROOT/'packaging/assets/pixeldigest.png'), '.')] + licencas,
     hiddenimports=hidden, hookspath=[str(ROOT/'packaging/hooks')],
     hooksconfig={'gi': {'icons': [], 'themes': ['Adwaita'], 'languages': ['pt_BR','en_GB'],
                          'module-versions': {'Gtk':'3.0','Gdk':'3.0','GtkLayerShell':'0.1','GIRepository':'2.0'}}},
