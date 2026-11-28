@@ -67,9 +67,8 @@ def nome_do_lugar(lat, lon, client=None):
     if (lat, lon) in _nomes:
         return _nomes[(lat, lon)]
     try:
-        d = net.get_json("OpenStreetMap", "https://nominatim.openstreetmap.org/reverse", client=client, retries=1,
-                         headers={"User-Agent": "PixelDigest/1.0 (projeto academico de automacao)"},
-                         params={"lat": lat, "lon": lon, "format": "jsonv2", "zoom": 14, "accept-language": "pt-BR"})
+        from ..localizacao import nominatim
+        d = nominatim("reverse", client=client, lat=lat, lon=lon, format="jsonv2", zoom=14, **{"accept-language": "pt-BR"})
         _nomes[(lat, lon)] = lugar_curto(d.get("address", {}))
     except net.ApiError:
         return ""
@@ -96,7 +95,10 @@ def buscar(local, fuso, client=None):
         lat, lon = local["lat"], local["lon"]
         nome = local.get("cidade") or nome_do_lugar(lat, lon, client) or (local.get("local") or "Local").split(",")[0]
     else:
-        lat, lon, nome = localizar(local.get("local") or "São Paulo", client)
+        consulta = local.get("cidade") or local.get("local")
+        if not consulta:
+            raise net.ApiError("Open-Meteo", "escolha um CEP, endereço ou cidade nas Configurações")
+        lat, lon, nome = localizar(consulta, client)
     dados = net.get_json("Open-Meteo", FORECAST_URL, client=client, params={
         "latitude": lat, "longitude": lon, "timezone": fuso, "forecast_days": 2,
         "current": "temperature_2m,precipitation,cloud_cover,weather_code,wind_speed_10m",
