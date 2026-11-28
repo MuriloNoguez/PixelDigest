@@ -53,8 +53,8 @@ O script extrai pacotes oficiais de gtk-layer-shell e notify-send em `.venv/nati
 sem sudo. GTK3/PyGObject e suas bibliotecas de sistema também precisam estar disponíveis;
 a venv deve usar a mesma versão do Python da distribuição.
 
-O painel permanece disponível se faltar suporte ao widget. Windows e macOS continuam
-com o painel; esta versão não oferece integração nativa de widgets nesses sistemas.
+O painel permanece disponível se faltar suporte ao widget. Windows oferece backend Win32/SDL com bandeja; a fixação no desktop depende do Explorer.
+macOS continua com o painel. Veja [os limites da versão 0.3.0](release-0.3.0.md).
 COSMIC/Wayland foi validado com três instâncias simultâneas e com painel e widgets
 abertos juntos. O comportamento X11 tem testes das propriedades da janela.
 

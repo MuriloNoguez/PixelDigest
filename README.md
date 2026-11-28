@@ -10,6 +10,8 @@ Funciona na **horizontal e na vertical**, em várias resoluções, com as inform
 
 Instaladores: [instalação e geração para Windows/Linux](docs/instaladores.md).
 
+Novidades: [versão 0.3.0 — bandeja, Todoist, Telegram, presets e atualização guiada](docs/release-0.3.0.md).
+
 ## 1. Sobre o projeto e problema resolvido
 
 No trabalho eu uso Slack, ClickUp e Gmail, e ainda tenho o meu Gmail pessoal. Todo dia eu abria várias ferramentas para descobrir o que era urgente, e mesmo assim ainda perdia menções e prazos.

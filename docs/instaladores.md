@@ -6,16 +6,16 @@ A marca está em `packaging/assets`: SVG, PNG em vários tamanhos e ICO multirre
 
 ## Instalar
 
-- **Ubuntu/Pop!_OS 24.04 x64:** abra `pixeldigest_0.2.0_amd64.deb` no instalador de
-  aplicativos. Pelo terminal: `sudo apt install ./pixeldigest_0.2.0_amd64.deb`.
+- **Ubuntu/Pop!_OS 24.04 x64:** abra `pixeldigest_0.3.0_amd64.deb` no instalador de
+  aplicativos. Pelo terminal: `sudo apt install ./pixeldigest_0.3.0_amd64.deb`.
   O pacote declara as dependências de GTK, layer-shell e notificações.
-- **Linux portátil:** dê permissão de execução a `PixelDigest-0.2.0-x86_64.AppImage`
+- **Linux portátil:** dê permissão de execução a `PixelDigest-0.3.0-x86_64.AppImage`
   e abra-o. Esta compilação usa glibc 2.39: exige uma distribuição compatível com
   Ubuntu 24.04 ou mais recente, não qualquer Linux. Se faltar FUSE, a opção
   `--appimage-extract-and-run` do runtime permite executar sem montagem FUSE.
-- **Windows 10/11 x64:** execute `PixelDigest-Setup-0.2.0-x64.exe`. A instalação é
+- **Windows 10/11 x64:** execute `PixelDigest-Setup-0.3.0-x64.exe`. A instalação é
   por usuário, sem exigir administrador, com atalhos e início automático opcionais.
-  O painel funciona no Windows; os widgets nativos continuam exclusivos do Linux.
+  Windows inclui bandeja, avisos nativos e widgets Win32; a fixação depende do host oferecido pelo Explorer.
 
 Os arquivos não possuem assinatura de distribuição comercial. Windows pode exibir
 aviso de editor desconhecido. Compare o SHA-256 com `dist/SHA256SUMS` para conferir
@@ -103,3 +103,5 @@ sem consultar contas ou imprimir tokens. No Windows GUI, prefira o log em
 Os testes de build usam um perfil temporário, demonstração e clima fixo. O verificador
 recusa arquivos pessoais no bundle. Fontes, licenças de fontes e ícone são recursos
 públicos explicitamente incluídos; nunca é copiada a pasta inteira do projeto.
+
+Veja as [novidades e limites da versão 0.3.0](release-0.3.0.md).
