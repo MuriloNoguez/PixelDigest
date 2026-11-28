@@ -26,7 +26,7 @@ TOKENS = CONFIG_DIR / "tokens"
 ARQ_CONFIG = CONFIG_DIR / "config.yaml"
 ARQ_ENV = CONFIG_DIR / ".env"
 
-TIPOS = {"slack", "clickup", "gmail"}
+TIPOS = {"slack", "clickup", "gmail", "todoist"}
 
 PADRAO = {
     "configuracao_concluida": False,
@@ -34,10 +34,10 @@ PADRAO = {
     "usuario": {"nome": "", "fuso": "America/Sao_Paulo"},
     "clima": {"local": "", "lat": None, "lon": None, "ambiente": "automatico", "ambiente_detectado": "desconhecido"},
     "horarios": {"inicio_dia": "07:00", "fim_dia": "18:00"},
-    "notificacoes": {"discord": True, "celular": True, "desktop": True},
+    "notificacoes": {"discord": True, "celular": True, "desktop": True, "telegram": False},
     "ia": {"provedor": "anthropic", "modelo": "claude-opus-5-5"},
     "tela": {"orientacao": "automatica", "resolucao": "1280x720", "tela_cheia": False,
-             "widget": False, "sempre_no_topo": False, "tema": "original"},
+             "widget": False, "sempre_no_topo": False, "tema": "original", "bandeja_ao_fechar": True},
     "widgets": {"configurado": False, "instancias": []},
     "lembretes": {"antecedencia": 15},
     "alertas_sistema": {"ativo": True, "cpu": 90, "cpu_segundos": 300, "disco": 90, "bateria": 20},

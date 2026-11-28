@@ -36,7 +36,7 @@ from .settings import TelaConfig
 DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
          "setembro", "outubro", "novembro", "dezembro"]
-NOMES_SERVICO = {"slack": "Slack", "clickup": "ClickUp", "gmail": "Gmail", "google_agenda": "Google"}
+NOMES_SERVICO = {"slack": "Slack", "clickup": "ClickUp", "todoist": "Todoist", "gmail": "Gmail", "google_agenda": "Google"}
 COR_PRIO = {URGENTE: (255, 84, 84), ALTA: (255, 176, 60)}
 BRANCO, CINZA, AMARELO, VERDE, VERMELHO, AZUL = (240, 242, 248), (190, 202, 222), (255, 205, 80), (90, 200, 110), (255, 95, 95), (90, 170, 255)
 SOMBRA = (8, 10, 18)
@@ -123,6 +123,7 @@ class App:
         if self.clima:
             self.cena.definir_clima(clima=self.clima)
         self.rodando = True
+        self.oculto = False
         self.monitor = MonitorSistema()
         self.monitor.start()
 
@@ -255,7 +256,13 @@ class App:
             if (getattr(self, "widget_nativo", False) and self.cfg["tela"].get("manter_ativo", False)
                     and not self.demo and not config.precisa_configurar(self.cfg)):
                 self.proximo_modo = True
-            self.rodando = False
+            from .. import bandeja
+            b=bandeja.atual()
+            if getattr(self,"proximo_modo",None) is not True and b and b.ativa and self.cfg["tela"].get("bandeja_ao_fechar",True):
+                pygame.Window.from_display_module().hide()
+                self.oculto=True
+            else:
+                self.rodando = False
         elif self.config_tela:
             self.config_tela.evento(ev)           # com as Configurações abertas, o teclado é delas
             if not self.config_tela.aberta:
@@ -860,6 +867,20 @@ class App:
             elif isinstance(aba, int):
                 self.abrir_config(aba=aba)
         while self.rodando:
+            from .. import bandeja
+            b=bandeja.atual()
+            if b:
+                for acao,valor in b.bombear(self.motor):
+                    if acao=='sair':
+                        self.rodando,self.proximo_modo=False,None
+                    else:
+                        self.oculto=False
+                        janela=pygame.Window.from_display_module()
+                        janela.show()
+                        janela.restore()
+                        janela.focus()
+                        if acao=='config':
+                            self.abrir_config(aba=valor)
             if self.widget_nativo and not widgets_indisponiveis:
                 from . import widget_area
                 try:
@@ -868,15 +889,22 @@ class App:
                 except config.ConfigError as exc:
                     self.toasts.append(Toast("Widgets indisponíveis", str(exc), AMARELO))
                     widgets_indisponiveis = True
-            dt = self.relogio.tick(10 if self.widget else 30) / 1000
+            dt = self.relogio.tick(10 if self.widget or self.oculto else 30) / 1000
             for ev in pygame.event.get():
+                from . import widget_area
+                if widget_area.tratar_evento(ev):
+                    continue
                 if ev.type in (pygame.VIDEORESIZE, pygame.WINDOWSIZECHANGED):
                     self.redimensionou()
                     continue
                 self.tratar(tela.converter(ev))
             self.receber()
-            self.quadro(dt)
-            pygame.display.flip()
+            if not self.oculto:
+                self.quadro(dt)
+                pygame.display.flip()
+            else:
+                self.toasts=self.toasts[-8:]
+                self.efeitos=self.efeitos[-3:]
         if self.config_tela:
             self.config_tela.guardar_rascunho(forcar=True)
         self.monitor.parar.set()

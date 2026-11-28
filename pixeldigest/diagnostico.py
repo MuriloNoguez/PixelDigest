@@ -2,10 +2,11 @@
 from pathlib import Path
 import sys
 from . import config
+from .version import __version__
 
 
 def coletar():
-    resultado={'versao':'0.2.0','executavel':bool(getattr(sys,'frozen',False)),
+    resultado={'versao':__version__,'executavel':bool(getattr(sys,'frozen',False)),
                'plataforma':sys.platform,'pasta_config':str(config.ARQ_CONFIG.parent),
                'pasta_dados':str(config.DATA)}
     pasta=Path(__file__).resolve().parent/'ui/fontes'
@@ -18,6 +19,9 @@ def coletar():
             resultado['widgets_detalhe']='Suporte disponível' if resultado['widgets'] else 'Sem sessão gráfica'
         except config.ConfigError as exc:
             resultado.update(widgets=False,widgets_detalhe=str(exc))
+    elif sys.platform=="win32":
+        from .ui.widget_windows import monitores
+        resultado.update(widgets=bool(monitores()),widgets_detalhe="Win32; fixação no desktop depende do host oferecido pelo Explorer")
     else:
-        resultado.update(widgets=False,widgets_detalhe='Widgets nativos disponíveis nesta versão apenas no Linux')
+        resultado.update(widgets=False,widgets_detalhe='Widgets nativos disponíveis no Linux e Windows')
     return resultado

@@ -10,3 +10,6 @@ qrcode>=7.4
 anthropic>=2.6
 
 cryptography>=46.0
+
+pystray>=0.19.5,<0.20
+Pillow>=11

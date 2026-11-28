@@ -11,7 +11,7 @@ from .. import config
 log = logging.getLogger(__name__)
 
 
-def carregar_gtk():
+def carregar_gtk(exigir_camada=True):
     if not sys.platform.startswith("linux"):
         raise config.ConfigError("O widget integrado à área de trabalho está disponível no Linux. Use o painel neste sistema.")
     try:
@@ -27,7 +27,7 @@ def carregar_gtk():
         from gi.repository import Gtk, Gdk, GdkPixbuf, GLib
         GLib.set_prgname("pixeldigest")
         layer = None
-        if os.getenv("WAYLAND_DISPLAY"):
+        if os.getenv("WAYLAND_DISPLAY") and exigir_camada:
             gi.require_version("GIRepository", "2.0")
             from gi.repository import GIRepository
             # Também aceita dependências extraídas localmente, sem sudo.
@@ -241,14 +241,27 @@ def sincronizar(cfg, motor, solicitar):
     global _gerenciador
     from ..widgets_desktop import instancias
     if _gerenciador is None and instancias(cfg):
-        _gerenciador = Gerenciador(cfg,motor)
+        if sys.platform=="win32":
+            from .widget_windows import GerenciadorWindows
+            _gerenciador=GerenciadorWindows(cfg,motor)
+        else:
+            _gerenciador = Gerenciador(cfg,motor)
     if _gerenciador:
         _gerenciador.solicitar = solicitar
         _gerenciador.sincronizar(cfg,motor)
     return _gerenciador
 
 
+def tratar_evento(evento):
+    if _gerenciador and sys.platform=="win32":
+        return _gerenciador.evento(evento)
+    return False
+
+
 def bombear():
+    if _gerenciador and sys.platform=="win32":
+        _gerenciador.bombear()
+        return
     if _gerenciador:
         while _gerenciador.Gtk.events_pending():
             _gerenciador.Gtk.main_iteration_do(False)
@@ -262,34 +275,39 @@ def encerrar():
 
 
 def rodar(cfg, motor, demo_forcado=False):
-    """Modo só widgets; as janelas continuam vivas ao abrir o painel."""
+    """Loop compartilhado de widgets e bandeja, sem recriar o motor."""
+    import pygame
+    import queue
+    import time
+    from .. import bandeja
     cfg['tela']['widget']=True
-    resultado={'painel':False,'aba':None}
+    resultado={'painel':False,'aba':None,'pronto':False}
     def solicitar(aba=None):
-        resultado.update(painel=aba!='sair',aba=aba if isinstance(aba,int) else None)
-        if _gerenciador.Gtk.main_level():
-            _gerenciador.Gtk.main_quit()
+        resultado.update(pronto=True,painel=aba!='sair',aba=aba if isinstance(aba,int) else None)
     g=sincronizar(cfg,motor,solicitar)
     if not g or not g.janelas:
         raise config.ConfigError('Adicione e ative um widget em Configurações > Widgets.')
-    # Sem painel, ninguém consome a fila de eventos da UI.
-    def drenar():
-        import queue
+    while not resultado['pronto']:
+        bombear()
+        for evento in pygame.event.get():
+            tratar_evento(evento)
+            if evento.type==pygame.KEYDOWN and evento.key==pygame.K_F8:
+                solicitar()
+        b=bandeja.atual()
+        if b:
+            for acao,valor in b.bombear(motor):
+                solicitar('sair' if acao=='sair' else valor if acao=='config' else None)
         try:
-            while True:
-                motor.eventos.get_nowait()
-        except queue.Empty:
-            pass
-        return True
-    timer=g.GLib.timeout_add(1000,drenar)
-    try:
-        g.Gtk.main()
-    finally:
-        g.GLib.source_remove(timer)
+            while True:motor.eventos.get_nowait()
+        except queue.Empty:pass
+        time.sleep(.03)
     return resultado['painel'],resultado['aba']
 
 
 def listar_telas():
+    if sys.platform=="win32":
+        from .widget_windows import monitores
+        return [(i,f"Tela {i+1} · {g[2]} x {g[3]}") for i,g in enumerate(monitores())]
     try:
         _, Gdk, *_ = carregar_gtk()
         display = Gdk.Display.get_default()

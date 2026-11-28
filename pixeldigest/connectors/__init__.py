@@ -7,11 +7,13 @@ from .clickup import ClickUpConector
 from .demo import EMPRESAS_DEMO, DemoConector
 from .google import GmailConector
 from .slack import SlackConector
+from .todoist import TodoistConector
 
 TIPOS = {
     "slack": SlackConector,
     "clickup": ClickUpConector,
     "gmail": GmailConector,
+    "todoist": TodoistConector,
 }
 
 

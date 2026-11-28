@@ -8,9 +8,9 @@ from . import config
 
 MODELOS = [('relogio', 'Relógio pixel art'), ('cpu', 'CPU'), ('ram', 'Memória RAM'),
            ('disco', 'Disco'), ('bateria', 'Bateria'), ('clima', 'Clima'),
-           ('agenda', 'Agenda'), ('emails', 'E-mails importantes'), ('painel', 'Painel completo')]
+           ('agenda', 'Agenda'), ('emails', 'E-mails importantes'), ('painel', 'Painel completo'), ('meu_dia','Meu dia')]
 TAMANHOS = {'relogio': (320, 150), 'cpu': (280, 150), 'ram': (280, 150), 'disco': (280, 150),
-            'bateria': (280, 150), 'clima': (320, 200), 'agenda': (360, 250), 'emails': (360, 250), 'painel': (420, 520)}
+            'bateria': (280, 150), 'clima': (320, 200), 'agenda': (360, 250), 'emails': (360, 250), 'painel': (420, 520), 'meu_dia': (380, 420)}
 ESCALAS = {'pequeno': .8, 'medio': 1, 'grande': 1.4}
 
 
@@ -96,3 +96,24 @@ def ancorar(ancora, tela, widget):
     w, h = widget
     return (max(0, [16, (largura - w)//2, largura - w - 16][coluna]),
             max(0, [16, (altura - h)//2, altura - h - 16][linha]))
+
+
+PRESETS = {
+    'trabalho': ('Trabalho', [('meu_dia',32,80),('agenda',440,80),('cpu',440,360)]),
+    'monitoramento': ('Monitoramento', [('cpu',32,80),('ram',340,80),('disco',32,260),('bateria',340,260)]),
+    'minimalista': ('Minimalista', [('relogio',32,80),('clima',32,260)]),
+}
+
+
+def aplicar_preset(cfg,nome,substituir=False):
+    if nome not in PRESETS:
+        raise config.ConfigError('Preset de widgets desconhecido')
+    bloco=cfg.setdefault('widgets',{'configurado':True,'instancias':[]})
+    itens=[] if substituir else list(bloco['instancias'])
+    if len(itens)+len(PRESETS[nome][1])>20:
+        raise config.ConfigError('O conjunto ultrapassa o limite de 20 widgets')
+    for tipo,x,y in PRESETS[nome][1]:
+        item=novo(tipo,len(itens));item.update(x=x,y=y);itens.append(item)
+    bloco.update(configurado=True,instancias=itens)
+    cfg['tela']['manter_ativo']=True
+    return itens

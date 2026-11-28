@@ -35,7 +35,7 @@ from .scheduler import Agenda, Diario, Intervalo
 log = logging.getLogger(__name__)
 
 # De quanto em quanto tempo (segundos) cada tipo de fonte é conferido
-INTERVALOS = {"gmail": 120, "slack": 600, "clickup": 900}
+INTERVALOS = {"gmail": 120, "slack": 600, "clickup": 900, "todoist": 300}
 
 
 class Fonte:
@@ -67,6 +67,10 @@ class Motor(threading.Thread):
         self.limpos = set() if cfg["demo"] else self._ler_limpos()
         self.central = Central(cfg)
         self.central.recuperar_entregas()
+        self.telegram=None
+        if not cfg['demo'] and self.notificador.telegram_token and self.notificador.telegram_chat:
+            from .telegram import ControleTelegram
+            self.telegram=ControleTelegram(self.notificador.telegram_token,self.notificador.telegram_chat,self.central)
         self.sistema = MonitorSistema()
         self.alertas_sistema = AlertasSistema()
         self._entrega_lock = threading.Lock()
@@ -292,10 +296,14 @@ class Motor(threading.Thread):
         """Para o motor (usado ao salvar novas configurações)."""
         self.parar.set()
         self.sistema.parar.set()
+        if self.telegram:
+            self.telegram.parar.set()
 
     # ---------- laço principal ----------
     def run(self):
         self.sistema.start()
+        if self.telegram:
+            self.telegram.start()
         anterior = None if self.cfg["demo"] else digest.carregar_hoje()
         if anterior:
             anterior.itens = [i for i in anterior.itens if i.chave() not in self.limpos]

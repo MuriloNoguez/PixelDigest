@@ -13,7 +13,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from . import desktop, net
+from . import desktop, net, telegram
 from .config import DATA, cor_rgb, env, gravar_atomico
 
 log = logging.getLogger(__name__)
@@ -27,13 +27,15 @@ class Notificador:
         self.ntfy_topico = env("NTFY_TOPIC", obrigatorio=False) if n["celular"] else ""
         self.ntfy_servidor = (env("NTFY_SERVER", obrigatorio=False) or "https://ntfy.sh").rstrip("/")
         self.ntfy_token = env("NTFY_TOKEN", obrigatorio=False)
+        self.telegram_token=env("TELEGRAM_BOT_TOKEN",obrigatorio=False) if n.get("telegram") else ""
+        self.telegram_chat=env("TELEGRAM_CHAT_ID",obrigatorio=False) if n.get("telegram") else ""
         self.desktop = n.get("desktop", True) and desktop.disponivel()
         self.client = None              # os testes trocam por um cliente falso
         self._fila_lock = threading.RLock()
-        self._pool = ThreadPoolExecutor(max_workers=3)
+        self._pool = ThreadPoolExecutor(max_workers=4)
 
     def ativo(self):
-        return bool(self.discord_url or self.ntfy_topico or self.desktop)
+        return bool(self.discord_url or self.ntfy_topico or self.desktop or self.telegram_token and self.telegram_chat)
 
     # ---------- montagem dos payloads (JSON) ----------
     def payload_discord(self, titulo, texto, cor, campos, url):
@@ -60,19 +62,26 @@ class Notificador:
     def _enviar(self, canal, payload):
         if canal == "desktop":
             desktop.notificar(**payload)
+        elif canal == "telegram":
+            if str(payload.get("chat_id")) != self.telegram_chat:
+                raise net.ApiError("Telegram","chat pendente difere do autorizado")
+            telegram.chamar(self.telegram_token,"sendMessage",payload,client=self.client)
         elif canal == "discord":
             net.request("Discord", "POST", self.discord_url, json=payload, client=self.client)
         else:
             headers = {"Authorization": f"Bearer {self.ntfy_token}"} if self.ntfy_token else {}
             net.request("ntfy", "POST", self.ntfy_servidor, json=payload, headers=headers, client=self.client)
 
-    def enviar(self, titulo, texto, cor="#5ab0ff", campos=None, tags=None, prioridade=3, url=""):
+    def enviar(self, titulo, texto, cor="#5ab0ff", campos=None, tags=None, prioridade=3, url="", aviso_id=None):
         """Manda para os canais ativos em paralelo. Devolve {canal: True/False}."""
         envios = {}
         if self.discord_url:
             envios["discord"] = self.payload_discord(titulo, texto, cor, campos, url)
         if self.ntfy_topico:
             envios["celular"] = self.payload_ntfy(titulo, texto, campos, tags, prioridade, url)
+        if self.telegram_token and self.telegram_chat:
+            corpo=texto+"".join(f"\n\n{nome}\n{valor}" for nome,valor in (campos or []))
+            envios["telegram"]=telegram.payload(self.telegram_chat,titulo,corpo,aviso_id)
         if self.desktop:
             corpo = texto + "".join(f"\n\n{nome}\n{valor}" for nome, valor in (campos or []))
             envios["desktop"] = {"titulo": titulo, "texto": corpo, "prioridade": prioridade}
@@ -102,7 +111,7 @@ class Notificador:
     def _ler_pendentes(self):
         try:
             dados = json.loads(PENDENTES.read_text(encoding="utf-8"))
-            return [i for i in dados if isinstance(i, dict) and i.get("canal") in {"discord", "celular"}
+            return [i for i in dados if isinstance(i, dict) and i.get("canal") in {"discord", "celular", "telegram"}
                     and isinstance(i.get("payload"), dict)] if isinstance(dados, list) else []
         except (OSError, ValueError):
             return []
@@ -120,6 +129,9 @@ class Notificador:
                     sobrou.append(item)
                     continue
                 if item["canal"] == "celular" and not self.ntfy_topico:
+                    sobrou.append(item)
+                    continue
+                if item["canal"] == "telegram" and (not self.telegram_token or str(item["payload"].get("chat_id")) != self.telegram_chat):
                     sobrou.append(item)
                     continue
                 try:

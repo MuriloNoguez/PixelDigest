@@ -43,16 +43,17 @@ class AjustesExtras:
     def aba_widgets(self,x,y):
         f=self.form
         y=f.paragrafo(x,y,'Monte sua área de trabalho. Adicione vários widgets, inclusive cópias do mesmo modelo. Arraste pela faixa superior; o botão direito oferece nove posições prontas.',LARGURA,BRANCO)+18
-        if not __import__('sys').platform.startswith('linux'):
-            return f.paragrafo(x,y,'Os widgets nativos estão disponíveis no Linux; o painel continua funcionando neste sistema.',LARGURA,AMARELO)
+        if __import__('sys').platform not in ('linux','win32'):
+            return f.paragrafo(x,y,'Widgets disponíveis no Linux e Windows; o painel continua funcionando neste sistema.',LARGURA,AMARELO)
         bloco=self.cfg.setdefault('widgets',{'configurado':False,'instancias':[]})
         selecionado=next((w for w in bloco['instancias'] if w['id']==getattr(self,'widget_selecionado',None)),None)
         if selecionado is None:
+            y=self.presets_widgets(x,y)
             y=f.secao(x,y,'Adicionar widget',LARGURA)
             for i,(tipo,nome) in enumerate(widgets_desktop.MODELOS):
                 if f.botao('novo_widget_'+tipo,x+(i%3)*300,y+(i//3)*42,284,nome,h=34):
                     self.adicionar_widget(tipo)
-            y+=42*3+12
+            y+=42*((len(widgets_desktop.MODELOS)+2)//3)+12
             y=f.status(x,y,self.mensagens.get('widgets'))+8
             if not bloco['instancias']:
                 return f.paragrafo(x,y,'Nenhum widget personalizado. Escolha um modelo acima e salve para colocá-lo na área de trabalho.',LARGURA)
@@ -80,7 +81,7 @@ class AjustesExtras:
             y+=42
             f.texto(x,y,'Modelo')
             w['tipo']=f.opcoes(id_+'modelo',x,y+28,w['tipo'],widgets_desktop.MODELOS,280,3)
-            y+=28+42*3
+            y+=28+42*((len(widgets_desktop.MODELOS)+2)//3)
             f.texto(x,y,'Tema')
             w['tema']=f.opcoes(id_+'tema',x,y+28,w.get('tema','original'),temas.OPCOES,280,3)
             y+=78
@@ -236,3 +237,107 @@ class AjustesExtras:
         else:
             y=f.paragrafo(x,y,'Conexão ainda não ativada no motor. Salve e aplique para iniciar a coleta.',LARGURA,CINZA)+8
         return y+10
+
+    def _chaves_todoist(self,id_,emp,con,x,y):
+        f=self.form
+        y=f.paragrafo(x,y,'No Todoist, copie o token em Configurações > Integrações > Desenvolvedor. O PixelDigest consulta tarefas; não conclui nem altera sua conta.',LARGURA,BRANCO)+12
+        self._segredo(id_,con,'token',x,y,880,'Token pessoal Todoist','Cole o token da sua conta')
+        y+=78
+        f.texto(x,y,'ID do projeto (opcional; vazio acompanha todos)')
+        con['projeto_id']=f.campo(id_+'projeto',x,y+28,700,con.get('projeto_id',''))
+        return y+82
+
+    def telegram_config(self,x,y):
+        from .. import telegram
+        f,n,ch=self.form,self.cfg['notificacoes'],self.chaves
+        y=f.secao(x,y,'Telegram',LARGURA)
+        n['telegram']=f.alternar('telegram_ativo',x,y,n.get('telegram',False),'Receber avisos no Telegram, com botões de visto e adiar')
+        y+=44
+        if not n['telegram']:return y
+        y=f.paragrafo(x,y,'Crie um bot dedicado pelo BotFather e cole o token. Abra o bot no Telegram e envie /start. Depois clique em Encontrar meu chat. Só o chat privado escolhido poderá controlar seus avisos.',LARGURA)+10
+        ch['TELEGRAM_BOT_TOKEN']=f.campo('telegram_token',x,y,880,ch.get('TELEGRAM_BOT_TOKEN',''),secreto=True,dica='Token do BotFather')
+        y+=50
+        if f.botao('telegram_chat_buscar',x,y,300,'Encontrar meu chat'):
+            def pronto(chats):
+                self.dados['telegram_chats']=chats
+                if len(chats)==1:ch['TELEGRAM_CHAT_ID']=chats[0][0]
+                return 'Escolha seu chat abaixo.' if chats else 'Envie /start ao bot no Telegram e tente novamente.'
+            self.rodar('telegram_chat_buscar',telegram.descobrir_chats,ch['TELEGRAM_BOT_TOKEN'],depois=pronto)
+        y=f.status(x,y+44,self.mensagens.get('telegram_chat_buscar'))+10
+        chats=self.dados.get('telegram_chats',[])
+        if chats:
+            ch['TELEGRAM_CHAT_ID']=f.opcoes('telegram_chat',x,y,ch.get('TELEGRAM_CHAT_ID',''),chats,280,3)
+            y+=42*((len(chats)+2)//3)+12
+        f.texto(x,y,'ID do seu chat privado (também pode ser informado manualmente)')
+        ch['TELEGRAM_CHAT_ID']=f.campo('telegram_chat_manual',x,y+28,700,ch.get('TELEGRAM_CHAT_ID',''))
+        y+=80
+        if f.botao('telegram_testar',x,y,280,'Enviar teste para meu chat'):
+            self.rodar('telegram_testar',telegram.chamar,ch['TELEGRAM_BOT_TOKEN'],'sendMessage',telegram.payload(ch['TELEGRAM_CHAT_ID'],'PixelDigest','As notificações do Telegram estão funcionando.'))
+        return f.status(x,y+44,self.mensagens.get('telegram_testar'))+18
+
+    def aba_atualizacoes(self,x,y):
+        from .. import atualizacoes
+        from ..version import __version__,REPOSITORIO
+        f=self.form
+        y=f.secao(x,y,'PixelDigest '+__version__,LARGURA)
+        y=f.paragrafo(x,y,'Consulte novas versões no seu fork. O app só acessa o GitHub ao clicar; o download confere o SHA-256 da release. Atualizações não são instaladas automaticamente e seus dados ficam separados da instalação.',LARGURA,BRANCO)+18
+        if f.botao('atualizacao_verificar',x,y,280,'Verificar nova versão'):
+            def pronto(release):
+                self.dados['release']=release
+                return 'Nova versão: '+release['tag'] if release['nova'] else 'Você já tem esta versão ou uma mais recente.'
+            self.rodar('atualizacao_verificar',atualizacoes.consultar,depois=pronto)
+        if f.botao('releases_github',x+300,y,280,'Abrir releases no GitHub'):
+            webbrowser.open(f'https://github.com/{REPOSITORIO}/releases')
+        y=f.status(x,y+46,self.mensagens.get('atualizacao_verificar'))+16
+        release=self.dados.get('release')
+        if release:
+            y=f.secao(x,y,'Novidades de '+release['tag'],LARGURA)
+            y=f.paragrafo(x,y,release['notas'][:1800] or 'Sem notas de versão.',LARGURA)+18
+            if f.botao('atualizacao_baixar',x,y,340,'Baixar instalador verificado'):
+                def pronto_download(caminho):
+                    self.dados['instalador']=caminho
+                    return 'Download conferido. Feche o app e execute: '+caminho
+                self.rodar('atualizacao_baixar',atualizacoes.baixar,release,depois=pronto_download)
+            y=f.status(x,y+46,self.mensagens.get('atualizacao_baixar'))+12
+        if self.dados.get('instalador'):
+            y=f.paragrafo(x,y,'O instalador preserva seu perfil. Antes de atualizar, você também pode exportar um backup pela aba Backup.',LARGURA)+10
+            if f.botao('abrir_downloads',x,y,280,'Abrir pasta do instalador'):
+                from ..desktop import abrir_pasta
+                abrir_pasta(str(Path(self.dados['instalador']).parent))
+            y+=50
+        return y
+
+    def presets_widgets(self,x,y):
+        import pygame
+        from .widget_modelos import desenhar
+        f=self.form
+        y=f.secao(x,y,'Conjuntos prontos',LARGURA)
+        nome=self.dados.get('preset_widget','minimalista')
+        nome=f.opcoes('preset_widget',x,y,nome,[(k,v[0]) for k,v in widgets_desktop.PRESETS.items()],280,3)
+        self.dados['preset_widget']=nome
+        y+=50
+        descricao=' · '.join(dict(widgets_desktop.MODELOS)[t] for t,_,_ in widgets_desktop.PRESETS[nome][1])
+        y=f.paragrafo(x,y,descricao,LARGURA)+12
+        self.dados['substituir_widgets']=f.alternar('substituir_widgets',x,y,self.dados.get('substituir_widgets',False),'Substituir meu conjunto atual (desligado: adicionar ao que já existe)')
+        y+=44
+        if f.botao('preset_aplicar',x,y,280,'Aplicar ao rascunho',VERDE):
+            try:
+                widgets_desktop.aplicar_preset(self.cfg,nome,self.dados['substituir_widgets'])
+                self.mensagens['widgets']=('Conjunto preparado. Salve e aplique para ativar.',VERDE)
+                self.guardar_rascunho(forcar=True)
+            except config.ConfigError as exc:
+                self.mensagens['widgets']=(str(exc),VERMELHO)
+        if f.botao('preset_previa',x+300,y,280,'Mostrar / ocultar prévia'):
+            self.dados['preset_previa_on']=not self.dados.get('preset_previa_on',False)
+        y+=50
+        if self.dados.get('preset_previa_on'):
+            from types import SimpleNamespace
+            from ..sistema import Medidas
+            motor=getattr(self.app,'motor',None) or SimpleNamespace(cfg=self.cfg,sistema=SimpleNamespace(medidas=Medidas()),clima=None,resumo=None)
+            for i,(tipo,_,_) in enumerate(widgets_desktop.PRESETS[nome][1]):
+                img=desenhar(widgets_desktop.novo(tipo),motor)
+                escala=min(270/img.get_width(),160/img.get_height())
+                img=pygame.transform.scale(img,(int(img.get_width()*escala),int(img.get_height()*escala)))
+                f.tela.blit(img,(x+(i%3)*300,y+(i//3)*180-f.desloc))
+            y+=180*((len(widgets_desktop.PRESETS[nome][1])+2)//3)
+        return y+12

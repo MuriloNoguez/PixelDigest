@@ -54,7 +54,7 @@ def ja_esta_aberto(porta=47391):
 
 
 def avisar_ja_aberto():
-    texto = "O PixelDigest já está aberto. Procure a janela na barra de tarefas."
+    texto = "O PixelDigest já está aberto. Abra o painel pelo ícone na bandeja ou pelo menu de um widget."
     print(texto)
     if sys.platform == "win32":
         import ctypes
@@ -179,7 +179,7 @@ def main():
     p.add_argument("--pagina", default=None, help="inicio, resumo, emails ou agenda (com --shot)")
     p.add_argument("--diagnostico", action="store_true", help="exibe diagnóstico local sem consultar suas contas")
     p.add_argument("--importar-dados", metavar="PASTA", help="copia dados da pasta antiga para um perfil vazio, preservando a origem")
-    p.add_argument("--version", action="version", version="PixelDigest 0.2.0")
+    p.add_argument("--version", action="version", version="PixelDigest " + __import__("pixeldigest.version",fromlist=["__version__"]).__version__)
     args = p.parse_args()
     if args.diagnostico:
         import json
@@ -244,6 +244,8 @@ def main():
     from .ui.app import App
     pygame.init()
     motor = Motor(cfg)
+    from . import bandeja
+    bandeja.iniciar(motor)
     primeira_vez = config.precisa_configurar(cfg)
     if not primeira_vez:
         motor.start()
@@ -282,6 +284,7 @@ def main():
     finally:
         from .ui import widget_area
         widget_area.encerrar()
+        bandeja.encerrar()
         motor.encerrar()
         if app:
             app.motor.encerrar()

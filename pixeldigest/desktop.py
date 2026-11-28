@@ -72,10 +72,13 @@ def programa_notificacao():
 
 
 def disponivel():
-    return programa_notificacao() is not None
+    return sys.platform == "win32" or programa_notificacao() is not None
 
 
 def notificar(titulo, texto, prioridade=3):
+    if sys.platform == "win32":
+        from .bandeja import notificar as windows_notificar
+        return windows_notificar(titulo,texto)
     programa = programa_notificacao()
     if not programa:
         raise RuntimeError("Instale notify-send (libnotify-bin no Ubuntu/Pop!_OS).")
@@ -84,3 +87,16 @@ def notificar(titulo, texto, prioridade=3):
          "--urgency=" + ("critical" if prioridade >= 4 else "normal"),
          "--", titulo[:256], html.escape(texto[:3500])],
         check=True, timeout=10, capture_output=True)
+
+
+def abrir_pasta(caminho):
+    pasta=Path(caminho).resolve()
+    if sys.platform=='win32':
+        os.startfile(str(pasta))
+    else:
+        env=os.environ.copy()
+        if getattr(sys,'frozen',False):
+            original=env.pop('LD_LIBRARY_PATH_ORIG',None)
+            if original is None:env.pop('LD_LIBRARY_PATH',None)
+            else:env['LD_LIBRARY_PATH']=original
+        subprocess.Popen(['xdg-open',str(pasta)],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

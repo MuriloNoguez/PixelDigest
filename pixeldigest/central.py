@@ -14,6 +14,7 @@ from . import config
 class Central:
     def __init__(self, cfg, arquivo=None):
         self.cfg = cfg
+        self.pausado_ate=0
         self.lock = threading.RLock()
         self.db = sqlite3.connect(':memory:' if cfg.get('demo') else str(arquivo or config.DATA / 'notificacoes.sqlite3'), check_same_thread=False)
         if not cfg.get('demo'):
@@ -55,6 +56,8 @@ class Central:
             self.db.execute("UPDATE avisos SET estado='adiado', proximo=?, visto=0 WHERE id=?", ((agora or time.time()) + segundos, id_))
 
     def silencio(self, instante, prioridade=3):
+        if instante < self.pausado_ate:
+            return True
         n = self.cfg.get('notificacoes', {}).get('silencio', {})
         if not n.get('ativo') or prioridade >= 4 and n.get('permitir_urgentes', True):
             return False
@@ -86,7 +89,7 @@ class Central:
             if not cursor.rowcount:
                 continue
             try:
-                enviar(titulo, texto, **payload)
+                enviar(titulo, texto, aviso_id=id_, **payload)
             except Exception:
                 with self.lock, self.db:
                     self.db.execute("UPDATE avisos SET estado='pendente',proximo=? WHERE id=? AND estado='enviando'", (agora + 300, id_))

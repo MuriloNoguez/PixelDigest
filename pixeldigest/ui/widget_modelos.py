@@ -64,6 +64,20 @@ def desenhar(w, motor, agora=None):
             y=48+indice*62
             texto(item.quando.strftime('%d/%m %H:%M') if tipo=='agenda' else item.empresa,16,y,1,tema['destaque'])
             texto(item.titulo,16,y+24,2)
+    elif tipo == 'meu_dia':
+        itens=motor.resumo.itens if motor.resumo else []
+        compromissos=sorted([i for i in itens if i.tipo=='evento' and i.quando and i.quando>=agora],key=lambda i:i.quando)
+        tarefas=[i for i in itens if i.tipo=='tarefa' and (i.quando and i.quando.date()<=agora.date() or not i.quando and i.prioridade>=2)]
+        mensagens=[i for i in itens if i.tipo=='email' and i.prioridade>=2]
+        y=48
+        for titulo,lista in [('Próximo compromisso',compromissos),('Tarefas para hoje',tarefas),('E-mails importantes',mensagens)]:
+            texto(titulo,16,y,1,tema['destaque']);y+=28
+            if not lista:
+                texto('Nada por aqui',16,y,2,tema['suave']);y+=36
+            for item in lista[:2]:
+                prefixo=item.quando.strftime('%H:%M · ') if item.tipo=='evento' else ''
+                texto(prefixo+item.titulo,16,y,2);y+=32
+            y+=20
     elif tipo == 'painel':
         relogio(42)
         clima(154)

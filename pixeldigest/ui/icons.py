@@ -206,6 +206,6 @@ def item(tipo, tamanho=20):
 
 def conexao(tipo, tamanho=40):
     """Símbolos do app, sem depender de fontes de emoji ou rede."""
-    simbolo = {"gmail": "email", "slack": "mensagem", "clickup": "tarefa",
+    simbolo = {"gmail": "email", "slack": "mensagem", "clickup": "tarefa", "todoist": "tarefa",
                "ia": "engrenagem", "avisos": "evento"}.get(tipo, "engrenagem")
     return item(simbolo, tamanho)

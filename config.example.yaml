@@ -22,10 +22,12 @@ tela:
   orientacao: automatica
   resolucao: 1280x720
   tela_cheia: false
+  bandeja_ao_fechar: true
   widget: false
   manter_ativo: false  # Linux: fechar painel passa para o widget; Ctrl+Q encerra
   tema: original  # original (Cidade), floresta ou ameixa
 notificacoes:
+  telegram: false
   desktop: true
   discord: true
   celular: true

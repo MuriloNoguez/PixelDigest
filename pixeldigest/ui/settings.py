@@ -29,7 +29,7 @@ from . import font, icons
 from .ajustes_extras import AjustesExtras
 from .widgets import AMARELO, BRANCO, CINZA, PALETA, VERDE, VERMELHO, Form
 
-ABAS = ["Início", "Clima", "Horários", "Notificações", "Contas e serviços", "Conexões", "Widgets", "Central de avisos", "Backup"]
+ABAS = ["Início", "Clima", "Horários", "Notificações", "Contas e serviços", "Conexões", "Widgets", "Central de avisos", "Backup", "Atualizações"]
 ETAPAS = [
     (0, "Seu painel", "Escolha seu nome e como quer abrir o PixelDigest."),
     (1, "Clima", "Escolha sua cidade ou continue para configurar depois."),
@@ -41,9 +41,9 @@ ETAPAS = [
 FUSOS = [("America/Sao_Paulo", "Brasília"), ("America/Manaus", "Manaus"), ("America/Cuiaba", "Cuiabá"),
          ("America/Fortaleza", "Fortaleza"), ("America/Recife", "Recife"), ("America/Bahia", "Salvador"),
          ("America/Belem", "Belém"), ("America/Rio_Branco", "Rio Branco"), ("America/Noronha", "Noronha")]
-SERVICOS = [("slack", "Slack"), ("clickup", "ClickUp"), ("gmail", "Gmail + Agenda")]
+SERVICOS = [("slack", "Slack"), ("clickup", "ClickUp"), ("gmail", "Gmail + Agenda"), ("todoist", "Todoist")]
 GLOBAIS = ["DISCORD_WEBHOOK_URL", "NTFY_TOPIC", "NTFY_SERVER", "NTFY_TOKEN", "ANTHROPIC_API_KEY",
-           "OMNIROUTE_BASE_URL", "OMNIROUTE_API_KEY", "OMNIROUTE_MODEL", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]
+           "OMNIROUTE_BASE_URL", "OMNIROUTE_API_KEY", "OMNIROUTE_MODEL", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]
 LARGURA = 900          # largura útil do conteúdo
 
 
@@ -54,6 +54,8 @@ def servico_novo(tipo, empresa):
         base.update(token_env=nome_segredo(empresa, "slack", "token"), meu_id="", canais=[], incluir_dms=False)
     elif tipo == "clickup":
         base.update(token_env=nome_segredo(empresa, "clickup", "token"), equipe_id="")
+    elif tipo == "todoist":
+        base.update(token_env=nome_segredo(empresa,"todoist","token"),projeto_id="")
     elif tipo == "gmail":
         base.update(credenciais="", conta=uuid.uuid4().hex[:12], agenda=True, resumo_ia=False)
     return base
@@ -302,7 +304,7 @@ class TelaConfig(AjustesExtras):
         f.comecar(area, rolar=True)
         desenhar = self.aba_primeiro_inicio if self.etapa == 0 else [
             self.aba_inicio, self.aba_clima, self.aba_horarios, self.aba_notificacoes,
-            self.aba_empresas, self.aba_chaves, self.aba_widgets, self.aba_central, self.aba_backup][self.aba]
+            self.aba_empresas, self.aba_chaves, self.aba_widgets, self.aba_central, self.aba_backup, self.aba_atualizacoes][self.aba]
         fim = desenhar(area.x + 10, area.y + 6)
         f.terminar(fim - area.y + 20)
         if f.altura > area.h:
@@ -368,7 +370,7 @@ class TelaConfig(AjustesExtras):
         else:
             # abas na lateral (fora da área com rolagem)
             for i, nome in enumerate(ABAS):
-                if f.botao(f"aba{i}", 40, 96 + i * 44, 210, nome, VERDE if i == self.aba else (110, 116, 140), h=36):
+                if f.botao(f"aba{i}", 40, 96 + i * 40, 210, nome, VERDE if i == self.aba else (110, 116, 140), h=34):
                     self.aba, f.rolagem, f.foco = i, 0, None
             if self.mudou():
                 f.paragrafo(40, 516, "Alterações guardadas em rascunho. Salvar e aplicar ativa as escolhas.", 210, AMARELO)
@@ -379,7 +381,7 @@ class TelaConfig(AjustesExtras):
         f.comecar(area, rolar=True)
         x, y = area.x + 10, area.y + 6
         desenhar_aba = [self.aba_inicio, self.aba_clima, self.aba_horarios, self.aba_notificacoes,
-                        self.aba_empresas, self.aba_chaves, self.aba_widgets, self.aba_central, self.aba_backup][self.aba]
+                        self.aba_empresas, self.aba_chaves, self.aba_widgets, self.aba_central, self.aba_backup, self.aba_atualizacoes][self.aba]
         fim = desenhar_aba(x, y)
         f.terminar(fim - area.y + 20)
         if f.altura > area.h:      # barrinha de rolagem
@@ -419,10 +421,13 @@ class TelaConfig(AjustesExtras):
         if sys.platform == "win32" or sys.platform.startswith("linux"):
             self.iniciar_sistema = f.alternar("inicio_auto", x, y, self.iniciar_sistema, "Abrir automaticamente ao entrar na sessão")
             y += 40
-        if sys.platform.startswith("linux"):
+        if sys.platform.startswith("linux") or sys.platform=="win32":
             self.cfg["tela"]["manter_ativo"] = f.alternar("manter_ativo", x, y, self.cfg["tela"].get("manter_ativo", False), "Ao fechar o painel, continuar no widget da área de trabalho")
             y += 40
             y = f.paragrafo(x, y, "O monitor continua enquanto sua sessão estiver ativa. Para encerrar de verdade: Ctrl+Q no painel ou Encerrar no menu do widget.", LARGURA) + 12
+        self.cfg["tela"]["bandeja_ao_fechar"]=f.alternar("bandeja_fechar",x,y,self.cfg["tela"].get("bandeja_ao_fechar",True),"Continuar na bandeja ao fechar o painel (se disponível)")
+        y+=42
+        y = f.paragrafo(x,y,"Quando a bandeja estiver disponível, fechar o painel mantém o app ativo. Use o menu da bandeja para abrir, pausar avisos ou encerrar. Ctrl+Q encerra tudo.",LARGURA)+12
         y = self._tela(x, y)
         y = f.secao(x, y + 10, "Fuso horário", LARGURA)
         y = f.paragrafo(x, y, "Ajustado sozinho quando você escolhe o local do clima. Mude aqui se precisar.", LARGURA)
@@ -562,9 +567,9 @@ class TelaConfig(AjustesExtras):
             y=f.paragrafo(x,y,"CPU: precisa permanecer acima do limite por 5 minutos. Avisos do sistema repetem no máximo a cada 6 horas; o app precisa estar em execução.",LARGURA)+18
         y = f.secao(x, y, "Alertas de e-mail", LARGURA)
         y = f.paragrafo(x, y, "Escolha os alertas dentro da conexão Gmail. A verificação ocorre a cada 2 minutos; a primeira leitura apenas reconhece as mensagens existentes. O computador precisa estar ligado, com internet e com o app em execução.", LARGURA) + 18
-        if sys.platform.startswith("linux"):
+        if sys.platform.startswith("linux") or sys.platform=="win32":
             from .. import desktop
-            y = f.secao(x, y, "Neste computador (Linux)", LARGURA)
+            y = f.secao(x, y, "Neste computador", LARGURA)
             n["desktop"] = f.alternar("ndesktop", x, y, n.get("desktop", True), "Mostrar notificações na área de trabalho")
             y += 40
             if desktop.disponivel():
@@ -573,6 +578,7 @@ class TelaConfig(AjustesExtras):
                 y = f.status(x, y + 46, self.mensagens.get("testdesktop")) + 12
             else:
                 y = f.paragrafo(x, y, "Falta notify-send. No Ubuntu/Pop!_OS: sudo apt install libnotify-bin. Depois reabra o app.", LARGURA) + 12
+        y = self.telegram_config(x,y)
         y = f.secao(x, y, "Discord", LARGURA)
         n["discord"] = f.alternar("ndisc", x, y, n["discord"], "Mandar os avisos para um canal do Discord")
         y += 40
@@ -662,7 +668,7 @@ class TelaConfig(AjustesExtras):
                     self.aba, self.form.rolagem, self.form.foco = 5, 0, None
                     self.mensagens["conexoes"] = ("Continue a conexão pendente abaixo. Nenhuma cópia foi criada.", VERDE)
                     return
-        nomes = {"gmail": "Pessoal", "slack": "Slack", "clickup": "ClickUp"}
+        nomes = {"gmail": "Pessoal", "slack": "Slack", "clickup": "ClickUp", "todoist": "Todoist"}
         nome = nomes[tipo]
         existentes = {e["nome"] for e in self.cfg["empresas"]}
         n = 2
@@ -683,6 +689,8 @@ class TelaConfig(AjustesExtras):
         if con["tipo"] == "gmail":
             return not con.get("email") and not (config.TOKENS / f"google-{con.get('conta', 'padrao')}.json").exists()
         token = self.chaves.get(con.get("token_env"), os.getenv(con.get("token_env", ""), ""))
+        if con["tipo"] == "todoist":
+            return not token
         if con["tipo"] == "clickup":
             return not token or not con.get("equipe_id")
         return not token or not (con.get("canais") or con.get("incluir_dms"))
@@ -725,7 +733,9 @@ class TelaConfig(AjustesExtras):
                 return self._chaves_ia(x, y)
             emp, con = selecionada
             id_ = self.id_conexao(con)
-            y = f.secao(x, y, f"{dict(SERVICOS)[con['tipo']]} · {emp['nome']}", LARGURA)
+            nome_servico=dict(SERVICOS)[con["tipo"]]
+            titulo=nome_servico if emp["nome"]==nome_servico else f"{nome_servico} · {emp['nome']}"
+            y = f.secao(x, y, titulo, LARGURA)
             emp["ativa"] = f.alternar(id_ + "ativa", x, y, emp.get("ativa", True), "Monitorar esta conta")
             y += 46
             y = self.estado_conexao(emp, con, x, y)
@@ -739,7 +749,7 @@ class TelaConfig(AjustesExtras):
                     self.remover_conexao(emp, con)
                 else:
                     self.confirmar_conexao = id_
-            return f.paragrafo(x, y + 48, "Remover do painel não revoga o acesso no provedor. No Google, use Remover login local para apagar o token deste computador.", LARGURA)
+            return f.paragrafo(x,y+48,"Remover do painel não revoga o acesso no provedor. "+("Use Remover login local para apagar o token Google deste computador." if con["tipo"]=="gmail" else "Revogue o token no serviço se quiser cortar o acesso."),LARGURA)
 
         y = f.paragrafo(x, y, "Escolha uma conexão para configurar. Cada conta tem suas próprias opções.", LARGURA, BRANCO) + 8
         y = f.paragrafo(x, y, "Dados salvos neste computador. Conexões e IA usam os serviços que você autorizar.", LARGURA, CINZA, 1) + 22
@@ -759,7 +769,7 @@ class TelaConfig(AjustesExtras):
         y = f.secao(x, y + 12, "Adicionar conexão", LARGURA)
         descricoes = {"gmail": "E-mails e calendário com um login Google, somente para leitura",
                       "slack": "Canais e mensagens que você escolher acompanhar",
-                      "clickup": "Tarefas e prazos do seu espaço de trabalho"}
+                      "clickup": "Tarefas e prazos do seu espaço de trabalho", "todoist":"Tarefas, prioridades e prazos da sua conta"}
         for tipo, rotulo in sorted(SERVICOS, key=lambda p: p[0] != "gmail"):
             if self.linha_conexao("novo_" + tipo, tipo, rotulo, descricoes[tipo], x, y):
                 self.adicionar_conexao(tipo)
@@ -988,7 +998,7 @@ class TelaConfig(AjustesExtras):
             self.chaves["GOOGLE_CLIENT_ID"] = f.campo(id_ + "client_id", x, y + 24, 880, self.chaves.get("GOOGLE_CLIENT_ID", ""))
             y += 76
             f.texto(x, y, "Client secret")
-            self.chaves["GOOGLE_CLIENT_SECRET"] = f.campo(id_ + "client_secret", x, y + 24, 880, self.chaves.get("GOOGLE_CLIENT_SECRET", ""), secreto=True)
+            self.chaves["GOOGLE_CLIENT_SECRET", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"] = f.campo(id_ + "client_secret", x, y + 24, 880, self.chaves.get("GOOGLE_CLIENT_SECRET", ""), secreto=True)
             y += 76
             f.texto(x, y, "Ou caminho do arquivo JSON desktop")
             con["credenciais"] = f.campo(id_ + "cred", x, y + 24, 880, con.get("credenciais", ""), dica="Importe pelo botão acima ou cole o caminho do arquivo")
