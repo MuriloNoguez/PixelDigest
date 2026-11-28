@@ -1,6 +1,6 @@
 # PixelDigest
 
-Resumo diário do trabalho em **pixel art animado**. O programa junta numa tela só tudo o que importa do trabalho e da vida pessoal: Slack, ClickUp, Gmail e Google Agenda (várias contas), além do clima. Os e-mails são resumidos por IA, e os avisos vão para o **celular e o Discord ao mesmo tempo**.
+Resumo diário do trabalho em **pixel art animado**. O programa junta numa tela só tudo o que importa do trabalho e da vida pessoal: Slack, ClickUp, Gmail e Google Agenda (várias contas), além do clima. Os e-mails são resumidos por IA, e os avisos podem ir para o **Linux, celular e Discord ao mesmo tempo**.
 
 ![Tela com chuva](docs/img/tela-chuva.png)
 
@@ -8,16 +8,20 @@ Funciona na **horizontal e na vertical**, em várias resoluções, com as inform
 
 > **Explicação do código linha por linha:** cada arquivo do projeto tem uma página em [docs/explicacao/](docs/explicacao/README.md) com todos os trechos de código e o que cada linha faz. São 34 arquivos e 5.300 linhas, sem nenhuma linha de código de fora (o script `tools/gerar_explicacao.py` confere).
 
+Instaladores: [instalação e geração para Windows/Linux](docs/instaladores.md).
+
 ## 1. Sobre o projeto e problema resolvido
 
 No trabalho eu uso Slack, ClickUp e Gmail, e ainda tenho o meu Gmail pessoal. Todo dia eu abria várias ferramentas para descobrir o que era urgente, e mesmo assim ainda perdia menções e prazos.
+
+Veja também [conexões, privacidade e alertas de e-mail](docs/privacidade-e-alertas.md), [widgets personalizáveis](docs/widget.md) e [central de avisos e backup](docs/central-e-backup.md).
 
 O PixelDigest resolve isso:
 
 * **Resumo dos e-mails com IA:** os 10 e-mails mais recentes de cada conta (ex.: trabalho e pessoal) viram os pontos importantes, com o que você precisa fazer.
 * **Sem requisições repetidas:** busca tudo ao abrir; depois cada fonte só baixa de novo quando há novidade (o Gmail confere com uma chamada barata, o Slack só pega mensagens novas).
 * **Às 07:00** monta o resumo do dia de todas as empresas, mostra na tela com uma animação e manda para o celular e para o Discord.
-* **Ao longo do dia** avisa na hora quando aparece algo urgente: menção no Slack, mensagem direta, tarefa atrasada no ClickUp.
+* **Ao longo do dia** avisa quando encontra algo urgente nas consultas periódicas: menção no Slack, mensagem direta, tarefa atrasada no ClickUp (Slack a cada 10 minutos; ClickUp a cada 15).
 * **Às 18:00** encerra o expediente e mostra o que ficou para amanhã.
 * **O clima de verdade** controla o cenário: quanto mais chuva, mais escura a tela e mais fechadas as nuvens.
 
@@ -67,7 +71,7 @@ A tela nunca chama APIs diretamente: ela conversa com o Motor por duas filas, um
 | Camada | Tecnologia |
 |---|---|
 | Linguagem | Python 3.12+ |
-| Interface e animações | pygame-ce (pixel art e ícones desenhados em código) com as fontes Pixelify Sans e Silkscreen (licença OFL, em `pixeldigest/ui/fontes/`) |
+| Interface e animações | pygame-ce (cenário e ícones pixel art), Noto Sans para textos e controles e Silkscreen para relógio/marca (licença OFL em `pixeldigest/ui/fontes/`) |
 | HTTP | httpx (timeout, retry com backoff, tratamento de 4xx/5xx) |
 | Configuração | YAML (`config.yaml`) + variáveis de ambiente (`.env`, python-dotenv) |
 | Slack | Web API: `auth.test`, `users.conversations`, `conversations.history`, `conversations.info`, `users.info` (Bearer Token de usuário, paginação por cursor) |
@@ -81,6 +85,11 @@ A tela nunca chama APIs diretamente: ela conversa com o Motor por duas filas, um
 ## 4. Pré-requisitos e como executar
 
 **Pré-requisitos:** Windows, macOS ou Linux com Python 3.12 ou mais novo.
+
+**Linux:** consulte o [guia de instalação, início automático e notificações](docs/linux.md).
+Para experimentar: `./run.sh --demo`. Para adicionar ao menu de aplicativos:
+`./run.sh instalar-desktop`. Em Configurações > Início, ative **Abrir automaticamente
+ao entrar na sessão**; em Notificações, teste os avisos neste computador.
 
 ```bash
 git clone https://github.com/Numenone/PixelDigest.git
@@ -110,16 +119,33 @@ Atalhos da demonstração:
 
 **Usar com as suas contas: tudo pela tela de Configurações**
 
-Não precisa editar arquivo nenhum. Na primeira vez, o programa já abre nas **Configurações**. Depois, use o botão **Configurar** (ou F10).
+Não precisa editar arquivo nenhum. Na primeira abertura, o **assistente de configuração**
+guia você por seis etapas: nome e aparência, clima, horários, contas, conexão dos
+serviços e notificações. Só o nome é obrigatório; é possível começar com o monitor
+do computador e conectar as contas depois. Clique em **Concluir** para salvar e
+abrir seu painel. Depois, use o botão **Configurar** (ou F10).
+O preenchimento é salvo automaticamente em um rascunho local protegido, incluindo
+contas e etapa atual. Fechar não perde o rascunho; **Concluir/Salvar e aplicar**
+ativa as escolhas. Ao reabrir, um rascunho pendente volta à tela de configuração.
+
+O uso normal começa sem e-mails, tarefas ou agenda de exemplo. A demonstração é
+opcional (`--demo`) e mantém seus exemplos em memória, sem misturar com os resumos
+reais nem enviar avisos automáticos aos canais configurados.
+
+**Localização e IA:** há busca por CEP com preenchimento de endereço (ViaCEP),
+localização aproximada por IP, clima Open-Meteo sem chave e cenários urbano,
+floresta ou campo com estimativa do OpenStreetMap e escolha manual. Para usar as
+contas de IA do seu OmniRoute, selecione esse provedor em Conexões e preencha
+URL, chave do roteador e modelo. Veja o [guia de localização e OmniRoute](docs/localizacao-e-ia.md).
 
 | Aba | O que tem |
 |---|---|
-| Início | seu nome, modo demonstração, abrir com o Windows, **tela** (orientação automática/horizontal/vertical, tamanho da janela, tela cheia) e fuso horário |
+| Início | seu nome, modo demonstração, início automático no Windows/Linux, **tela** (orientação automática/horizontal/vertical, tamanho da janela, tela cheia) e fuso horário |
 | Clima | busca por **endereço, bairro ou cidade** (OpenStreetMap), botão "Minha localização" e "Ver o clima agora" |
 | Horários | bom dia, fim do expediente e horário de trabalho |
-| Notificações | Discord (com botão Testar) e celular com **QR code** para assinar no app ntfy |
-| Empresas | adicionar/remover/**desligar** empresas, cor de cada uma e os serviços (Slack, ClickUp, Gmail + Agenda) |
-| Chaves de API | **todas as chaves** num lugar só: Discord, ntfy, Claude, Slack, ClickUp e Google (várias contas), com botões Conectar, Fazer login e Testar |
+| Notificações | avisos locais no Linux (notify-send), Discord (com botão Testar) e celular com **QR code** para assinar no app ntfy |
+| Contas e serviços | adicionar/remover/desligar grupos de contas, cores e serviços |
+| Conexões | adicionar Google, Slack e ClickUp diretamente, conectar, testar e configurar a IA; atalho para Discord/ntfy |
 
 ![Configurações](docs/img/config-5.png)
 
@@ -127,14 +153,22 @@ Alguns detalhes:
 
 * **Slack:** ao clicar em Conectar, a tela lista os canais do workspace para você marcar.
 * **ClickUp:** ao clicar em Conectar, a tela acha o workspace sozinha.
-* **Google:** escolha o arquivo de credenciais em "Procurar..." e clique em Fazer login. O navegador abre para você autorizar.
+* **Google:** em Conexões, adicione Gmail + Agenda e clique em **Entrar com Google**. A identificação OAuth do app pode vir de JSON desktop ou `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`; uma autorização conecta as duas APIs com acesso de leitura. O login é salvo localmente e renovado nas próximas aberturas.
 
 O passo a passo para conseguir cada chave está em [docs/conectores.md](docs/conectores.md), e o do celular em [docs/celular.md](docs/celular.md).
 
 Outros modos (opcionais):
 
+* `./run.sh --widget` (Linux): widget integrado à área de trabalho, atrás das janelas, com relógio, CPU, RAM, disco, bateria e contagem de urgências.
+* **F8** alterna entre widget e painel; **F10** abre as Configurações. Em Início > Tela, escolha iniciar como widget e a paleta **Cidade**, **Floresta** ou **Ameixa**.
 * `python -m pixeldigest --headless`: roda sem tela, por exemplo num servidor ou num Raspberry Pi.
 * `python -m pixeldigest resumo`: gera e envia o resumo na hora.
+
+O monitor lê o hardware local a cada dois segundos, sem transmitir as métricas.
+No COSMIC/Wayland o widget usa a camada inferior do desktop; em X11 usa o tipo desktop.
+Arraste a faixa PixelDigest para movê-lo; a posição é lembrada. O painel segue
+disponível nos demais sistemas, mas o widget nativo ainda não foi implementado neles.
+Veja os detalhes no [guia do widget e monitor](docs/widget.md).
 
 **Rodar os testes:**
 
@@ -145,7 +179,7 @@ python -m pytest -q
 
 ### Segurança das credenciais
 
-* Nenhum token fica no código nem no `config.yaml`. A tela de Configurações grava as chaves no `.env`, e o YAML só guarda o **nome** da variável (`token_env: PD_MINHA_EMPRESA_SLACK_TOKEN`).
+* Nenhum token fica no código nem no `config.yaml`. O `.env` local é criado com chaves vazias se faltar, sem sobrescrever um existente; no Linux é criado com permissão `600`. A tela de Configurações grava as chaves nele, e o YAML só guarda o **nome** da variável (`token_env: PD_MINHA_EMPRESA_SLACK_TOKEN`).
 * Na tela, as chaves aparecem mascaradas (`••••••abcd`) e só são mostradas se você clicar em "ver".
 * `.env`, `config.yaml`, `tokens/` (logins OAuth) e `data/` (resumos) estão no `.gitignore`.
 * O Google usa OAuth com permissões só de leitura: o app só lê o que você mesmo poderia ler, e o token pode ser revogado a qualquer momento.
@@ -198,7 +232,7 @@ pixeldigest/
   connectors/        slack, clickup, google, weather, demo
   ui/                scene (cenário), effects (animações), app (abas e navegação), tela (orientação e escala), font,
                      settings (Configurações) e widgets (campos, botões, QR code)
-tests/               27 testes com APIs simuladas
+tests/               testes com APIs simuladas e integração Linux isolada
 tools/               gerar_gif.py (GIF do README) e gerar_explicacao.py (explicação linha por linha)
 docs/                guias, imagens e explicacao/ (o código explicado linha por linha)
 ```
