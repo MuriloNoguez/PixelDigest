@@ -57,7 +57,9 @@ def request(service, method, url, *, retries=3, timeout=15, client=None, backoff
         wait = backoff ** attempt
         try:
             resp = client.request(method, url, **kwargs)
-        except (httpx.TimeoutException, httpx.NetworkError) as exc:
+        except httpx.InvalidURL as exc:
+            raise ApiError(service, "URL inválida; confira as Configurações") from exc
+        except httpx.RequestError as exc:
             last_error = ApiError(service, f"sem resposta da rede ({type(exc).__name__})")
         else:
             if resp.status_code in RETRY_STATUS:
@@ -69,7 +71,7 @@ def request(service, method, url, *, retries=3, timeout=15, client=None, backoff
             elif resp.status_code in (401, 403):
                 raise ApiError(service, f"acesso negado (HTTP {resp.status_code}). Confira o token no .env", resp.status_code)
             elif resp.status_code >= 400:
-                raise ApiError(service, f"HTTP {resp.status_code}: {resp.text[:200]}", resp.status_code)
+                raise ApiError(service, f"HTTP {resp.status_code}; confira a configuração do serviço", resp.status_code)
             else:
                 return resp
         log.warning("%s (tentativa %d de %d)", last_error, attempt, retries)
@@ -80,4 +82,7 @@ def request(service, method, url, *, retries=3, timeout=15, client=None, backoff
 
 def get_json(service, url, **kwargs):
     """Atalho: GET que já devolve o JSON."""
-    return request(service, "GET", url, **kwargs).json()
+    try:
+        return request(service, "GET", url, **kwargs).json()
+    except ValueError as exc:
+        raise ApiError(service, "resposta JSON inválida") from exc
